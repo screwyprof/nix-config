@@ -1,6 +1,14 @@
 # Maintained by vscode-pin (dev shell) — newest first. Hand edits survive only until its next run.
 [
   {
+    commit = "661626d0e72f97806550790a98fb87116c9db825";
+    hashes = {
+      cli-alpine-arm64 = "sha256-E34f/ELgGaxvlIElIi6cUBnYu0jYdlVKo2CqM7giZXE=";
+      server-linux-arm64 = "sha256-SJtBMqEM8/Lk7NVXDwoBC3EXvNkoEUejaAELa7CqGdc=";
+    };
+    version = "1.148.0";
+  }
+  {
     commit = "07f806f999227108933c2e30515b26eecc1fda74";
     hashes = {
       cli-alpine-arm64 = "sha256-YgXYtHh+oKTn9+fxUrRW2y/vX8/Qv/PxMBUOvyiGvIY=";
