@@ -18,7 +18,6 @@ in
         "chat.agentHost.enabled" = false;
         "chat.agent.maxRequests" = 0;
         "chat.agent.thinking.generateTitles" = false;
-        "chat.agent.thinking.terminalTools" = false;
         "chat.agentsControl.enabled" = "hidden";
         "chat.agentSkillsLocations" = {
           ".agents/skills" = false;
@@ -28,17 +27,12 @@ in
           "~/.claude/skills" = false;
           "~/.copilot/skills" = false;
         };
-        "chat.allowAnonymousAccess" = false;
         "chat.checkpoints.enabled" = false;
-        "chat.commandCenter.enabled" = false;
-        "chat.customAgentInSubagent.enabled" = false;
         "chat.detectParticipant.enabled" = false;
         "chat.disableAIFeatures" = true;
-        "chat.editMode.hidden" = true;
         "chat.editRequests" = "none";
         "chat.extensionTools.enabled" = false;
         "chat.extensionUnification.enabled" = false;
-        "chat.focusWindowOnConfirmation" = false;
         "chat.implicitContext.enabled" = {
           "panel" = "never";
         };
@@ -57,10 +51,6 @@ in
           "windsurf" = false;
         };
         "chat.mcp.gallery.enabled" = false;
-        "chat.promptFiles" = false;
-        "chat.promptFilesLocations" = {
-          ".github/prompts" = false;
-        };
         # Correct ids for the remote agent host. This block previously carried
         # `chat.remoteAgentHosts.enabled`, which is the LOCALIZATION key, not a setting — VS Code drops
         # unknown ids without warning, so it sat here doing nothing. The real id has NO DOT before
@@ -79,12 +69,8 @@ in
         # Kept because they are the correct ids and AutoConnect does stop unprompted outbound connections to
         # configured remote agent hosts. The download is stopped by the CLI wrapper in `vscode-remote.nix`.
         # Undocumented and tagged experimental upstream — re-check after a VS Code update.
-        "chat.remoteAgentHostsAutoConnect" = false;
         "chat.remoteAgentHostsEnabled" = false;
-        "chat.sendElementsToChat.attachCSS" = false;
-        "chat.sendElementsToChat.enabled" = false;
         "chat.setupFromDialog" = false;
-        "chat.showAgentSessionsViewDescription" = false;
         "chat.tools.edits.autoApprove" = {
           "**/*" = false;
         };
@@ -94,12 +80,16 @@ in
         "chat.unifiedAgentsBar.enabled" = false;
         "chat.useAgentSkills" = false;
         "chat.useAgentsMdFile" = false;
-        "chat.useFileStorage" = false;
         "chat.viewSessions.enabled" = false;
         "dataWrangler.experiments.copilot.enabled" = false;
         "github.copilot.editor.enableAutoCompletions" = false;
         "github.copilot.editor.enableCodeActions" = false;
-        "github.copilot.enable" = false;
+        "github.copilot.enable" = {
+          "*" = false;
+          "plaintext" = false;
+          "markdown" = false;
+          "scminput" = false;
+        };
         "github.copilot.nextEditSuggestions.enabled" = false;
         "github.copilot.renameSuggestions.triggerAutomatically" = false;
         "githubPullRequests.codingAgent.autoCommitAndPush" = false;
@@ -259,6 +249,10 @@ in
               "go.testOnSave" = false;
               "go.toolsManagement.autoUpdate" = false;
               "go.useLanguageServer" = true;
+
+              # jetbrains go
+              "intellij.go.region" = "europe";
+              "intellij.go.dataSharing" = "anonymous";
 
               # Rust
               "[rust]" = {
