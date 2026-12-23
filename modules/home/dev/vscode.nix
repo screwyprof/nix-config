@@ -67,8 +67,8 @@ in
         # paths behind the setting, not the INSTALL. Filed upstream as microsoft/vscode#328397.
         #
         # Kept because they are the correct ids and AutoConnect does stop unprompted outbound connections to
-        # configured remote agent hosts. The download is stopped by the CLI wrapper in `vscode-remote.nix`.
-        # Undocumented and tagged experimental upstream — re-check after a VS Code update.
+        # configured remote agent hosts. The download itself was fixed upstream in 1.147.0 (microsoft/vscode#347743,
+        # see `vscode-remote.nix`). Undocumented and tagged experimental upstream — re-check after a VS Code update.
         "chat.remoteAgentHostsEnabled" = false;
         "chat.setupFromDialog" = false;
         "chat.tools.edits.autoApprove" = {

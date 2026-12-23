@@ -61,8 +61,17 @@ in
             nativeBuildInputs = [ pkgs.gnutar ];
           } extra;
 
+        # `$CLI_PATH` is the raw CLI. Before 1.147.0 its `command-shell` started an "agent host" supervisor that
+        # fetched its own ~635MB server at channel-latest into every home, which a null-route wrapper here used to
+        # block (microsoft/vscode#328397). 1.147.0 removed that spawn (microsoft/vscode#347743); measured on 1.150.0
+        # with the raw CLI and open egress, a Remote-SSH connect downloads nothing. An older pin would bring the
+        # download back, so it fails evaluation instead.
         forPin =
           pin:
+          assert lib.assertMsg (lib.versionAtLeast pin.version "1.147.0") (
+            "vscodeRemote: pin ${pin.version} predates 1.147.0, whose CLI downloads a second agent-host server "
+            + "per home (microsoft/vscode#328397)"
+          );
           let
             rev = pin.commit;
           in
@@ -89,7 +98,7 @@ in
             # Remote-SSH re-downloaded — so this is needed on every switch, not just the first.
             files = {
               ".vscode-server/code-${rev}" = {
-                source = cliWrapper;
+                source = cli;
                 force = true;
               };
               ".vscode-server/cli/servers/Stable-${rev}/server" = {
@@ -98,25 +107,6 @@ in
               };
             };
 
-            # `$CLI_PATH` is a wrapper, not the binary: the bootstrap only tests `[ -f "$CLI_PATH" ]` and executes it,
-            # and `exec … "$@"` keeps argv intact, including the `--version` the install path evaluates.
-            #
-            # Its job is to deny the CLI an update endpoint. On connect the CLI starts an "agent host" supervisor that
-            # fetches its OWN ~635MB server at channel-latest — a different commit, for an opt-in feature no
-            # setting disables (microsoft/vscode#328397). Since 1.133.0 the spawn is lazy, but `handle_serve` awaits it on
-            # every editor connect (checked in the source through 1.140.0).
-            # All three `UpdateService` methods build their URL from `get_update_endpoint()`, which honours this
-            # variable, so the supervisor starts, fails its version resolve once, and downloads nothing. Safe only
-            # because the editor's own server is placed above.
-            #
-            # Nothing to reap: since 1.133.0 one supervisor is reused through a registry under
-            # `~/.config/Code/agent-host/` (untouched here), which ended the 1.129.1 pile-up (screwyprof/devbox#482).
-            # Adding `agent kill` to this wrapper was tried and withdrawn for that reason.
-            cliWrapper = pkgs.writeShellScript "vscode-cli-wrapper-${rev}" ''
-              set -u
-              export VSCODE_CLI_UPDATE_URL=http://127.0.0.1:1
-              exec ${cli} "$@"
-            '';
           };
 
         unhashed = builtins.filter (pin: !hasHashes plat pin) pins;
