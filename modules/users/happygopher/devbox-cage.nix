@@ -58,8 +58,8 @@
         initExtra = ''
           # Not for `bash -ic <command>`, and not for a bash opened from zsh. SHLVL is 1 in a fresh
           # session, whose parent can also be zsh (`devbox ssh` run from one).
-          if [[ $- == *i* && -z $BASH_EXECUTION_STRING ]] && command -v zsh > /dev/null &&
-            [[ $SHLVL == 1 || $(cat "/proc/$PPID/comm" 2> /dev/null) != zsh ]]; then
+          if [[ $- == *i* && -z ''${BASH_EXECUTION_STRING-} ]] && command -v zsh > /dev/null &&
+            [[ $SHLVL == 1 || $(command cat "/proc/$PPID/comm" 2> /dev/null) != zsh ]]; then
             exec zsh -l
           fi
         '';
