@@ -8,6 +8,9 @@
           init.defaultBranch = "main";
           pull.rebase = true;
           push.autoSetupRemote = true;
+          # Git runs commands named in a repository's config, and a directory in a pulled project copy can be
+          # laid out as a bare repository. Such a one is used only when `--git-dir` names it.
+          safe.bareRepository = "explicit";
           core = {
             editor = "vim";
             autocrlf = "input";
