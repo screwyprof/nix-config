@@ -8,6 +8,15 @@
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
     import-tree.url = "github:vic/import-tree";
+    # The vetted VS Code extensions. Its `nixpkgs-vscode` input is what was vetted: never make that one follow.
+    nix-devx = {
+      url = "github:screwyprof/nix-devx";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        flake-parts.follows = "flake-parts";
+        import-tree.follows = "import-tree";
+      };
+    };
     nix-colors.url = "github:misterio77/nix-colors";
     nix-index-database = {
       url = "github:nix-community/nix-index-database";

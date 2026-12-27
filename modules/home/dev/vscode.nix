@@ -1,11 +1,13 @@
-{ config, ... }:
+{ config, inputs, ... }:
 let
   inherit (config.flake.lib) codeRemoteCheck vscodePlacedCommits;
 in
 {
   flake.modules.homeManager.dev-vscode =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
     let
+      catalog = inputs.nix-devx.lib.vscodeCatalog pkgs;
+
       fontFamily = "'MesloLGMDZ Nerd Font Mono', 'JetBrainsMono NF', 'FiraCode Nerd Font Mono', monospace";
 
       disableAI = {
@@ -142,27 +144,23 @@ in
             enableExtensionUpdateCheck = false;
             enableUpdateCheck = false;
 
-            extensions = with pkgs.vscode-extensions; [
+            extensions = [
               # Theme and UI
-              dracula-theme.theme-dracula
-              pkief.material-icon-theme
-              pkief.material-product-icons
+              catalog."dracula-theme.theme-dracula"
+              catalog."pkief.material-icon-theme"
+              catalog."pkief.material-product-icons"
 
               # Language Support
-              jnoortheen.nix-ide
-
-              # Development Tools
-              tamasfe.even-better-toml
-              formulahendry.auto-close-tag
+              catalog."jnoortheen.nix-ide"
 
               # Dev containers
-              ms-vscode-remote.remote-containers
+              catalog."ms-vscode-remote.remote-containers"
 
               # Remote-SSH (devbox VM)
-              ms-vscode-remote.remote-ssh
+              catalog."ms-vscode-remote.remote-ssh"
 
               # direnv bridge: extensions see the project devshell PATH (local opens)
-              mkhl.direnv
+              catalog."mkhl.direnv"
             ];
 
             userSettings = disableAI // {
@@ -172,6 +170,10 @@ in
 
               # Disable telemetry
               "telemetry.telemetryLevel" = "off";
+
+              # VS Code disables any extension that is not in the catalog. Ids without versions: a remote home still
+              # on the previous catalog keeps its extensions.
+              "extensions.allowed" = lib.mapAttrs (_: _: true) catalog;
 
               # Update settings
               "extensions.autoUpdate" = "off";

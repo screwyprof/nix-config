@@ -323,3 +323,23 @@ commits — it shows the diff); an assertion on the Mac's `dev-vscode` keeps its
 `checks.macbook-evaluates`.
 Sessions keep their own nixpkgs. Upgrades go servers first — add the new commit, apply, let cages `up`, then move the
 Mac, then drop the old commit; the Mac's `code` wrapper warns when a step is skipped.
+
+---
+
+## 013: VS Code extensions come only from the nix-devx catalog
+
+**What sparked this:** An extension runs with my permissions, and a hijacked publisher account reaches everyone at the
+next update. This repo and `nix-devx` each kept their own extension lists, neither of them vetted.
+
+**Outcome:** `nix-devx` holds the catalog: fixed versions, each one reviewed. This repo takes its extensions from it and
+keeps none of its own, so `flake.lib.vscode` (the bundles, and `mkServerExtensions` from 008) is gone. Its mutable
+branch had no caller. The Mac's `extensions.allowed` is generated from the catalog, so VS Code disables anything else.
+
+- Dropped, not in the catalog: Dependi, Go Test Explorer and Auto Close Tag. VS Code closes HTML tags by itself.
+- Dropped from the Mac only: Even Better TOML. Rust work happens on the node and in cages, which still have it.
+- The allowlist names ids, not versions. With versions, moving the Mac first would disable the extensions of every
+  remote home still on the previous catalog. Nix fixes the versions anyway.
+- Go's telemetry is off on the Mac, the node and in project homes.
+
+**Future Me Notes:** `nix flake update nix-devx` brings new extension versions, already reviewed there. Never make its
+`nixpkgs-vscode` input follow ours: that input is what was reviewed.

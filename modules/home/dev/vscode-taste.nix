@@ -1,4 +1,5 @@
-_: {
+{ inputs, ... }:
+{
   # The OPERATOR's editor taste for any PROJECT home — cage or native alike.
   #
   # Separate from `devbox-cage` because taste follows the PERSON, not the placement: a project home is a
@@ -11,7 +12,7 @@ _: {
     { lib, pkgs, ... }:
     {
       editors.vscode = {
-        extensions = [ pkgs.vscode-extensions.dracula-theme.theme-dracula ];
+        extensions = [ (inputs.nix-devx.lib.vscodeCatalog pkgs)."dracula-theme.theme-dracula" ];
         settings = {
           # The LABEL the extension registers, measured from its package.json `contributes.themes`:
           # "Dracula Theme" and "Dracula Theme Soft". There is no theme called "Dracula" — VS Code
