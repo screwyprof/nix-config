@@ -200,6 +200,8 @@ connect. Fixing that needs a sentinel file plus `home.file`'s `onChange`.
 3. One symlink to a `buildEnv` carrying a nix-generated manifest (`vscode-utils.toExtensionJson`) →
    adopted; staleness becomes impossible because the manifest is replaced with the directory
 
+**Moved:** `mkServerExtensions` is gone since 013; `nix-devx` packages the directory, immutable only.
+
 **Outcome:** `flake.lib.vscode.mkServerExtensions { pkgs, exts, mutable ? false }`, defaulting to
 immutable and matching `vscode.nix`'s `mutableExtensionsDir = false` on the client. Both branches return
 `home.file` entries, so switching is one argument, not a rewrite. Measured against the real server
@@ -323,3 +325,30 @@ commits — it shows the diff); an assertion on the Mac's `dev-vscode` keeps its
 `checks.macbook-evaluates`.
 Sessions keep their own nixpkgs. Upgrades go servers first — add the new commit, apply, let cages `up`, then move the
 Mac, then drop the old commit; the Mac's `code` wrapper warns when a step is skipped.
+
+---
+
+## 013: VS Code extensions come only from the nix-devx catalog
+
+**What sparked this:** An extension runs with my permissions, and a hijacked publisher account reaches everyone at the
+next update. This repo and `nix-devx` each kept their own extension lists, neither of them vetted.
+
+**Outcome:** `nix-devx` holds the catalog: fixed versions, each one reviewed. This repo takes its extensions from it and
+keeps none of its own, so `flake.lib.vscode` (the bundles, and `mkServerExtensions` from 008) is gone. Its mutable
+branch had no caller. The Mac's `extensions.allowed` is generated from the catalog, so VS Code disables any
+other id, built-in extensions aside.
+
+- Dropped, not in the catalog: Dependi, Go Test Explorer and Auto Close Tag. VS Code closes HTML tags by itself.
+- Dropped from the Mac only: Even Better TOML, so a local TOML file may open as plain text. Rust work happens on the
+  node and in cages, which still have it.
+- The allowlist names ids, not versions. With versions, moving the Mac first would disable the extensions of every
+  remote home still on the previous catalog. The other way round does not work: an id new to the catalog stays disabled
+  until the Mac is rebuilt with it, so for a new extension the Mac goes first.
+- What the allowlist does not stop: it compares the id an extension claims. Where Nix places the extensions, Nix fixes
+  their content. Elsewhere a newer or fake version of a listed id still runs: this repo's dev container, which installs
+  four from the marketplace, a home that does not turn `editors.vscode` on, or an extension shipped inside a trusted
+  project once you click Install.
+- Go's telemetry is off on the Mac, the node and in project homes.
+
+**Future Me Notes:** `nix flake update nix-devx` brings new extension versions, already reviewed there. Never make its
+`nixpkgs-vscode` input follow ours: that input is what was reviewed.

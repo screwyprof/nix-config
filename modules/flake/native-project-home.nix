@@ -18,7 +18,7 @@
   # activationPackage wrapper `nix-rebuild-native` already calls.
   #
   # `placeVscodeExtensions = false` lives HERE, not in the caller: `devbox-host` places the operator's
-  # own `base ++ rust` pick for their LOGIN home, which is right for a Rust repo and wrong for a Go one.
+  # own set, Rust included, in their LOGIN home, which is right for a Rust repo and wrong for a Go one.
   # A project home must never inherit it — the project declares what the repo is written in.
   flake.lib.nativeProjectHomeConfig =
     { project }:

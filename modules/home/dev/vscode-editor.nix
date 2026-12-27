@@ -1,9 +1,4 @@
-{ config, ... }:
-let
-  # Captured OUT here: inside the home-manager module below, `config` is the HOME's config, not the
-  # flake's, so the renderer is unreachable from there.
-  inherit (config.flake.lib.vscode) mkServerExtensions;
-in
+{ inputs, ... }:
 {
   # The ONE place a home's VS Code extensions and settings are assembled.
   #
@@ -33,8 +28,7 @@ in
             Every project home that has ever been opened holds a REAL DIRECTORY at
             `.vscode-server/extensions`, placed by devbox. home-manager's `checkLinkTargets` refuses to
             clobber it and `checkNewGenCollision || exit 1` aborts the WHOLE activation, which devbox
-            records as a warning — so the home silently stalls on its last generation. `mkServerExtensions`
-            says the same thing in its own docstring, and decision 008 says it again.
+            records as a warning — so the home silently stalls on its last generation. See decision 008.
 
             Turn on per home only once that directory is gone (screwyprof/devbox#481 reaps them). Until
             then a home that never opts in renders nothing and behaves exactly as before.
@@ -62,10 +56,11 @@ in
       };
 
       config.home.file = lib.mkIf cfg.enable (
-        lib.optionalAttrs (cfg.extensions != [ ]) (mkServerExtensions {
-          inherit pkgs;
-          exts = cfg.extensions;
-        })
+        lib.optionalAttrs (cfg.extensions != [ ])
+          (inputs.nix-devx.lib.vscodeServerHomeModule {
+            inherit pkgs;
+            exts = cfg.extensions;
+          }).home.file
         // lib.optionalAttrs (cfg.settings != { }) {
           ".vscode-server/data/Machine/settings.json".text = builtins.toJSON cfg.settings;
         }

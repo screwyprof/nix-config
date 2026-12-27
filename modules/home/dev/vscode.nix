@@ -1,11 +1,22 @@
-{ config, ... }:
+{ config, inputs, ... }:
 let
   inherit (config.flake.lib) codeRemoteCheck vscodePlacedCommits;
 in
 {
   flake.modules.homeManager.dev-vscode =
-    { pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
+      catalog = inputs.nix-devx.lib.vscodeCatalog pkgs;
+      profile = config.programs.vscode.profiles.default;
+      blocked = lib.filter (
+        ext: !(profile.userSettings."extensions.allowed".${lib.toLower ext.vscodeExtUniqueId} or false)
+      ) profile.extensions;
+
       fontFamily = "'MesloLGMDZ Nerd Font Mono', 'JetBrainsMono NF', 'FiraCode Nerd Font Mono', monospace";
 
       disableAI = {
@@ -130,6 +141,13 @@ in
           assertion = builtins.elem pkgs.vscode.rev vscodePlacedCommits;
           message = "VS Code ${pkgs.vscode.version} (${pkgs.vscode.rev}) has no hashed pin: run `vscode-pin` in nix-config's dev shell (modules/home/dev/_vscode-pins.nix)";
         }
+        {
+          # VS Code offers no way to enable one again from its own interface.
+          assertion = blocked == [ ];
+          message = "VS Code's `extensions.allowed` disables extensions installed here: ${
+            lib.concatMapStringsSep ", " (ext: ext.vscodeExtUniqueId) blocked
+          }";
+        }
       ];
 
       programs.vscode = {
@@ -142,27 +160,23 @@ in
             enableExtensionUpdateCheck = false;
             enableUpdateCheck = false;
 
-            extensions = with pkgs.vscode-extensions; [
+            extensions = [
               # Theme and UI
-              dracula-theme.theme-dracula
-              pkief.material-icon-theme
-              pkief.material-product-icons
+              catalog."dracula-theme.theme-dracula"
+              catalog."pkief.material-icon-theme"
+              catalog."pkief.material-product-icons"
 
               # Language Support
-              jnoortheen.nix-ide
-
-              # Development Tools
-              tamasfe.even-better-toml
-              formulahendry.auto-close-tag
+              catalog."jnoortheen.nix-ide"
 
               # Dev containers
-              ms-vscode-remote.remote-containers
+              catalog."ms-vscode-remote.remote-containers"
 
               # Remote-SSH (devbox VM)
-              ms-vscode-remote.remote-ssh
+              catalog."ms-vscode-remote.remote-ssh"
 
               # direnv bridge: extensions see the project devshell PATH (local opens)
-              mkhl.direnv
+              catalog."mkhl.direnv"
             ];
 
             userSettings = disableAI // {
@@ -172,6 +186,11 @@ in
 
               # Disable telemetry
               "telemetry.telemetryLevel" = "off";
+
+              # VS Code disables an extension whose id is not in the catalog, in remote windows too. Only the id counts:
+              # what fixes the content is Nix placing it. No versions, so that a remote home still on the previous
+              # catalog keeps its extensions. It also ends the "trust this publisher?" question for these ids.
+              "extensions.allowed" = lib.mapAttrs (_: _: true) catalog;
 
               # Update settings
               "extensions.autoUpdate" = "off";
@@ -304,7 +323,6 @@ in
               "files.associations" = {
                 "*.go" = "go";
                 "*.rs" = "rust";
-                "*.toml" = "toml";
               };
               "makefile.configureOnOpen" = false;
 

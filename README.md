@@ -166,10 +166,11 @@ shell is set by devbox's security floor, which deliberately carries no user pref
 supplies `zsh` in the user profile and `programs.bash.initExtra` execs it for interactive shells only —
 scripts, `ssh <host> <command>` and devbox's session rail stay on bash.
 
-**Extensions differ by surface.** The node gets its VS Code set from here (`base + rust`, via
-`vscode-sets.nix`), because nothing else manages that home. A cage does **not** — devbox owns
-`~/.vscode-server/extensions` per project, placing the set declared in the project's session flake before
-the editor attaches. Two owners, disjoint paths.
+**Extensions differ by surface, and all come from `nix-devx`'s [vetted
+catalog](https://github.com/screwyprof/nix-devx/blob/main/docs/vscode-catalog.md).** The Mac and the node get
+their sets from here. A project whose session flake turns `editors.vscode` on gets the theme from here and the rest from
+that flake. The Mac's VS Code disables any extension the catalog does not list, in remote windows and dev containers
+too, so add it to the catalog first.
 
 ## Honest Trade-offs
 

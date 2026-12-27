@@ -1,4 +1,9 @@
-{ config, self, ... }:
+{
+  config,
+  inputs,
+  self,
+  ...
+}:
 {
   # The operator's home on the devbox NODE — the surface devbox does not manage.
   #
@@ -21,7 +26,7 @@
       ...
     }:
     let
-      b = config.flake.lib.vscode.bundles pkgs;
+      vetted = inputs.nix-devx.lib.vscodeExtensionsFor pkgs;
       # The remote server + CLI for every commit pinned in `vscode-remote.nix` (the Mac's client). Placing them is what
       # stops Remote-SSH fetching ~635MB into this home on every fresh connect: both of its install gates
       # are existence checks, and a store symlink satisfies them.
@@ -32,6 +37,7 @@
         happygopher-identity
         dev-direnv
         dev-git
+        dev-go-telemetry
         dev-git-https-remotes
         # nix LSP + linters; nothing below depends on it.
         dev-nix
@@ -55,14 +61,14 @@
         homeDirectory = "/home/happygopher.guest";
         stateVersion = "24.11";
 
-        # No `go` bundle: Go work happens in cages, which declare it themselves.
+        # No Go extensions: Go work happens in cages, which declare it themselves.
         # The server+CLI pin is unconditional — that half is the operator's on every home.
-        file = lib.attrsets.unionOfDisjoint (lib.optionalAttrs placeVscodeExtensions (
-          config.flake.lib.vscode.mkServerExtensions {
+        file = lib.attrsets.unionOfDisjoint (lib.optionalAttrs placeVscodeExtensions
+          (inputs.nix-devx.lib.vscodeServerHomeModule {
             inherit pkgs;
-            exts = b.base ++ b.rust;
-          }
-        )) r.serverFiles;
+            exts = with vetted; direnv ++ errorlens ++ claude ++ nix ++ rust;
+          }).home.file
+        ) r.serverFiles;
       };
 
       # The rebuild commands, kept out of the general `dev-nix` the Mac also imports. All are NODE
