@@ -1,6 +1,6 @@
 { config, inputs, ... }:
 let
-  inherit (config.flake.lib) codeRemoteCheck vscodePlacedCommits;
+  inherit (config.flake.lib) codeRemoteCheck;
 in
 {
   flake.modules.homeManager.dev-vscode =
@@ -12,6 +12,7 @@ in
     }:
     let
       catalog = inputs.nix-devx.lib.vscodeCatalog pkgs;
+      vscode = inputs.nix-devx.lib.vscode pkgs;
       profile = config.programs.vscode.profiles.default;
       blocked = lib.filter (
         ext: !(profile.userSettings."extensions.allowed".${lib.toLower ext.vscodeExtUniqueId} or false)
@@ -120,14 +121,9 @@ in
     in
     {
       # Wins over the `code` programs.vscode puts on PATH.
-      home.packages = [ (pkgs.lib.hiPrio (codeRemoteCheck pkgs "${pkgs.vscode}/bin/code")) ];
+      home.packages = [ (pkgs.lib.hiPrio (codeRemoteCheck pkgs "${vscode}/bin/code")) ];
 
-      # Remote homes place only these servers; a client outside them downloads one into every home.
       assertions = [
-        {
-          assertion = builtins.elem pkgs.vscode.rev vscodePlacedCommits;
-          message = "VS Code ${pkgs.vscode.version} (${pkgs.vscode.rev}) has no hashed pin: run `vscode-pin` in nix-config's dev shell (modules/home/dev/_vscode-pins.nix)";
-        }
         {
           # VS Code offers no way to enable one again from its own interface.
           assertion = blocked == [ ];
@@ -139,7 +135,7 @@ in
 
       programs.vscode = {
         enable = true;
-        package = pkgs.vscode;
+        package = vscode;
         mutableExtensionsDir = false;
 
         profiles = {

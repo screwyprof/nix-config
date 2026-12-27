@@ -8,7 +8,8 @@
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
     import-tree.url = "github:vic/import-tree";
-    # The vetted VS Code extensions. Its `nixpkgs-vscode` input is what was vetted: never make that one follow.
+    # The vetted VS Code, its extensions, and claude. Its `nixpkgs-vscode` and `nixpkgs-claude` inputs are what was vetted:
+    # never make those two follow.
     nix-devx = {
       url = "github:screwyprof/nix-devx";
       inputs = {

@@ -48,16 +48,6 @@
         inputsFrom = [ config.languages.nix.devShell ];
         buildInputs = [
           pkgs.pre-commit
-          (pkgs.writeShellApplication {
-            name = "vscode-pin";
-            runtimeInputs = [
-              pkgs.curl
-              pkgs.jq
-              pkgs.git
-              config.treefmt.programs.nixfmt.package
-            ];
-            text = builtins.readFile ./vscode-pin.sh;
-          })
         ]
         ++ config.pre-commit.settings.enabledPackages;
         shellHook = config.pre-commit.installationScript;
