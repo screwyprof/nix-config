@@ -342,7 +342,8 @@ other id, built-in extensions aside.
 - Dropped from the Mac only: Even Better TOML, so a local TOML file may open as plain text. Rust work happens on the
   node and in cages, which still have it.
 - The allowlist names ids, not versions. With versions, moving the Mac first would disable the extensions of every
-  remote home still on the previous catalog.
+  remote home still on the previous catalog. The other way round does not work: an id new to the catalog stays disabled
+  until the Mac is rebuilt with it, so for a new extension the Mac goes first.
 - What the allowlist does not stop: it compares the id an extension claims. Where Nix places the extensions, Nix fixes
   their content. Elsewhere a newer or fake version of a listed id still runs: this repo's dev container, which installs
   four from the marketplace, a home that does not turn `editors.vscode` on, or an extension shipped inside a trusted

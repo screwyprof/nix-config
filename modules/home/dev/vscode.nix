@@ -4,9 +4,18 @@ let
 in
 {
   flake.modules.homeManager.dev-vscode =
-    { lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       catalog = inputs.nix-devx.lib.vscodeCatalog pkgs;
+      profile = config.programs.vscode.profiles.default;
+      blocked = lib.filter (
+        ext: !(profile.userSettings."extensions.allowed".${lib.toLower ext.vscodeExtUniqueId} or false)
+      ) profile.extensions;
 
       fontFamily = "'MesloLGMDZ Nerd Font Mono', 'JetBrainsMono NF', 'FiraCode Nerd Font Mono', monospace";
 
@@ -131,6 +140,13 @@ in
         {
           assertion = builtins.elem pkgs.vscode.rev vscodePlacedCommits;
           message = "VS Code ${pkgs.vscode.version} (${pkgs.vscode.rev}) has no hashed pin: run `vscode-pin` in nix-config's dev shell (modules/home/dev/_vscode-pins.nix)";
+        }
+        {
+          # VS Code offers no way to enable one again from its own interface.
+          assertion = blocked == [ ];
+          message = "VS Code's `extensions.allowed` disables extensions installed here: ${
+            lib.concatMapStringsSep ", " (ext: ext.vscodeExtUniqueId) blocked
+          }";
         }
       ];
 
