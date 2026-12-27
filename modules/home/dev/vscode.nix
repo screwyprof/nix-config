@@ -171,8 +171,9 @@ in
               # Disable telemetry
               "telemetry.telemetryLevel" = "off";
 
-              # VS Code disables any extension that is not in the catalog. Ids without versions: a remote home still
-              # on the previous catalog keeps its extensions.
+              # VS Code disables an extension whose id is not in the catalog, in remote windows too. Only the id counts:
+              # what fixes the content is Nix placing it. No versions, so that a remote home still on the previous
+              # catalog keeps its extensions. It also ends the "trust this publisher?" question for these ids.
               "extensions.allowed" = lib.mapAttrs (_: _: true) catalog;
 
               # Update settings
@@ -306,7 +307,6 @@ in
               "files.associations" = {
                 "*.go" = "go";
                 "*.rs" = "rust";
-                "*.toml" = "toml";
               };
               "makefile.configureOnOpen" = false;
 

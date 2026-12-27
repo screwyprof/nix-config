@@ -168,8 +168,9 @@ scripts, `ssh <host> <command>` and devbox's session rail stay on bash.
 
 **Extensions differ by surface, and all come from `nix-devx`'s [vetted
 catalog](https://github.com/screwyprof/nix-devx/blob/main/docs/vscode-catalog.md).** The Mac and the node get
-their sets from here. A project's home gets the theme from here and the rest from the project's session flake. The
-Mac's VS Code disables any extension the catalog does not list, in remote windows too, so add it to the catalog first.
+their sets from here. A project whose session flake turns `editors.vscode` on gets the theme from here and the rest from
+that flake. The Mac's VS Code disables any extension the catalog does not list, in remote windows and dev containers
+too, so add it to the catalog first.
 
 ## Honest Trade-offs
 

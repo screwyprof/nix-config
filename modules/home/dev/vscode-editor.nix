@@ -56,14 +56,11 @@
       };
 
       config.home.file = lib.mkIf cfg.enable (
-        lib.optionalAttrs (cfg.extensions != [ ]) {
-          ".vscode-server/extensions".source = "${
-            inputs.nix-devx.lib.vscodeServerExtensions {
-              inherit pkgs;
-              exts = cfg.extensions;
-            }
-          }/share/vscode/extensions";
-        }
+        lib.optionalAttrs (cfg.extensions != [ ])
+          (inputs.nix-devx.lib.vscodeServerHomeModule {
+            inherit pkgs;
+            exts = cfg.extensions;
+          }).home.file
         // lib.optionalAttrs (cfg.settings != { }) {
           ".vscode-server/data/Machine/settings.json".text = builtins.toJSON cfg.settings;
         }

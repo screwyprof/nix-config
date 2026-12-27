@@ -11,10 +11,6 @@
           config.xdg.configHome;
     in
     {
-      home.file."${configDir}/go/telemetry/mode" = {
-        text = "off";
-        # Go may have written its own; a collision would abort the whole activation.
-        force = true;
-      };
+      home.file."${configDir}/go/telemetry/mode".text = "off";
     };
 }

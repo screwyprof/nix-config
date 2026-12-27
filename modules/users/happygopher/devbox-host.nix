@@ -63,14 +63,12 @@
 
         # No Go extensions: Go work happens in cages, which declare it themselves.
         # The server+CLI pin is unconditional — that half is the operator's on every home.
-        file = lib.attrsets.unionOfDisjoint (lib.optionalAttrs placeVscodeExtensions {
-          ".vscode-server/extensions".source = "${
-            inputs.nix-devx.lib.vscodeServerExtensions {
-              inherit pkgs;
-              exts = with vetted; direnv ++ errorlens ++ claude ++ nix ++ rust;
-            }
-          }/share/vscode/extensions";
-        }) r.serverFiles;
+        file = lib.attrsets.unionOfDisjoint (lib.optionalAttrs placeVscodeExtensions
+          (inputs.nix-devx.lib.vscodeServerHomeModule {
+            inherit pkgs;
+            exts = with vetted; direnv ++ errorlens ++ claude ++ nix ++ rust;
+          }).home.file
+        ) r.serverFiles;
       };
 
       # The rebuild commands, kept out of the general `dev-nix` the Mac also imports. All are NODE
