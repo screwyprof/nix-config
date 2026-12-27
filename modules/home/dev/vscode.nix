@@ -92,7 +92,6 @@ in
         "chat.useAgentSkills" = false;
         "chat.useAgentsMdFile" = false;
         "chat.viewSessions.enabled" = false;
-        "dataWrangler.experiments.copilot.enabled" = false;
         "github.copilot.editor.enableAutoCompletions" = false;
         "github.copilot.editor.enableCodeActions" = false;
         "github.copilot.enable" = {
@@ -103,24 +102,9 @@ in
         };
         "github.copilot.nextEditSuggestions.enabled" = false;
         "github.copilot.renameSuggestions.triggerAutomatically" = false;
-        "githubPullRequests.codingAgent.autoCommitAndPush" = false;
-        "githubPullRequests.codingAgent.codeLens" = false;
-        "githubPullRequests.codingAgent.enabled" = false;
-        "githubPullRequests.codingAgent.uiIntegration" = false;
-        "githubPullRequests.experimental.chat" = false;
-        "gitlab.duoChat.enabled" = false;
         "inlineChat.holdToSpeech" = false;
         "inlineChat.lineNaturalLanguageHint" = false;
         "notebook.experimental.generate" = false;
-        "python.analysis.aiCodeActions" = {
-          "convertFormatString" = false;
-          "convertLambdaToNamedFunction" = false;
-          "generateDocstring" = false;
-          "generateSymbol" = false;
-          "implementAbstractClasses" = false;
-        };
-        "python.experiments.enabled" = false;
-        "redhat.telemetry.enabled" = false;
         "remote.SSH.experimental.chat" = false;
         "telemetry.feedback.enabled" = false;
         "terminal.integrated.initialHint" = false;
@@ -265,9 +249,6 @@ in
               };
               "go.lintTool" = "golangci-lint";
               "go.testFlags" = [ "-v" ];
-              "go.testOnSave" = false;
-              "go.toolsManagement.autoUpdate" = false;
-              "go.useLanguageServer" = true;
 
               # jetbrains go
               "intellij.go.region" = "europe";
@@ -281,30 +262,13 @@ in
               };
               "rust-analyzer.cargo.features" = "all";
               "rust-analyzer.check.command" = "clippy";
-              "rust-analyzer.check.extraArgs" = [ ];
-              "rust-analyzer.completion.autoself.enable" = true;
-              "rust-analyzer.hover.actions.enable" = true;
-              "rust-analyzer.hover.documentation.enable" = true;
-              "rust-analyzer.hover.documentation.keywords.enable" = true;
-              "rust-analyzer.hover.actions.implementations.enable" = true;
               "rust-analyzer.hover.actions.references.enable" = true;
-              "rust-analyzer.hover.actions.run.enable" = true;
-              "rust-analyzer.hover.actions.debug.enable" = true;
-              "rust-analyzer.inlayHints.parameterHints.enable" = true;
-              "rust-analyzer.inlayHints.renderColons" = true;
-              "rust-analyzer.inlayHints.typeHints.enable" = true;
-              "rust-analyzer.lens.enable" = true;
-              "rust-analyzer.lens.run.enable" = true;
-              "rust-analyzer.lens.implementations.enable" = true;
               "rust-analyzer.lens.references.adt.enable" = true;
               "rust-analyzer.lens.references.method.enable" = true;
               "rust-analyzer.lens.references.trait.enable" = true;
 
               # LLDB
-              "lldb.commandCompletions" = true;
-              "lldb.evaluateForHovers" = true;
               "lldb.launch.terminal" = "integrated";
-              "lldb.suppressMissingSourceFiles" = true;
 
               # Testing
               "testing.coverageToolbarEnabled" = true;
@@ -314,7 +278,6 @@ in
                 "coverage.html"
                 "lcov.info"
               ];
-              "coverage-gutters.showGutterCoverage" = true;
               "coverage-gutters.showLineCoverage" = true;
               "coverage-gutters.showRulerCoverage" = true;
               "coverage-gutters.highlightdark" = "rgba(64,128,64,0.4)";
@@ -324,7 +287,6 @@ in
                 "*.go" = "go";
                 "*.rs" = "rust";
               };
-              "makefile.configureOnOpen" = false;
 
               # Theme and icon settings
               # Rounded floating panels: default true by 1.139.1 (was false in 1.133.0); an explicit value beats the experiment.
