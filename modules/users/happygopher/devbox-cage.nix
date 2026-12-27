@@ -10,14 +10,6 @@
       lib,
       ...
     }:
-    let
-      # Pinned server + CLI, same expression the node home uses. Placing them is what stops Remote-SSH
-      # fetching ~635MB into this cage's `$HOME`. devbox ACTIVATES this at every cage `up`, from the ref
-      # `vm operator-flake` persists (devbox#360) — unless the project declares its own `devbox.<system>.home`, which
-      # supersedes it (devbox#501). `nix-rebuild-cage <project>` is the manual path, for applying a
-      # change without an `up`.
-      r = config.flake.lib.vscodeRemote pkgs;
-    in
     {
       imports = with config.flake.modules.homeManager; [
         inputs.nix-devx.homeModules.editors-vscode
@@ -45,7 +37,9 @@
         username = "dev";
         homeDirectory = "/home/dev";
         stateVersion = "24.11";
-        file = r.serverFiles;
+        # The server for the Mac's VS Code, which would otherwise download ~635MB into this cage's home. devbox places it on
+        # every cage `up`.
+        file = inputs.nix-devx.lib.vscodeServerFiles pkgs;
       };
 
       # The cage's login shell is bash and stays that way — devbox's security floor carries no user

@@ -1,6 +1,6 @@
 { config, inputs, ... }:
 let
-  inherit (config.flake.lib) codeRemoteCheck vscodePlacedCommits;
+  inherit (config.flake.lib) codeRemoteCheck;
 in
 {
   flake.modules.homeManager.dev-vscode =
@@ -12,6 +12,7 @@ in
     }:
     let
       catalog = inputs.nix-devx.lib.vscodeCatalog pkgs;
+      vscode = inputs.nix-devx.lib.vscode pkgs;
       profile = config.programs.vscode.profiles.default;
       blocked = lib.filter (
         ext: !(profile.userSettings."extensions.allowed".${lib.toLower ext.vscodeExtUniqueId} or false)
@@ -78,8 +79,8 @@ in
         # paths behind the setting, not the INSTALL. Filed upstream as microsoft/vscode#328397.
         #
         # Kept because they are the correct ids and AutoConnect does stop unprompted outbound connections to
-        # configured remote agent hosts. The download itself was fixed upstream in 1.147.0 (microsoft/vscode#347743,
-        # see `vscode-remote.nix`). Undocumented and tagged experimental upstream — re-check after a VS Code update.
+        # configured remote agent hosts. The download itself was fixed upstream in 1.147.0 (microsoft/vscode#347743).
+        # Undocumented and tagged experimental upstream — re-check after a VS Code update.
         "chat.remoteAgentHostsEnabled" = false;
         "chat.setupFromDialog" = false;
         "chat.tools.edits.autoApprove" = {
@@ -120,14 +121,9 @@ in
     in
     {
       # Wins over the `code` programs.vscode puts on PATH.
-      home.packages = [ (pkgs.lib.hiPrio (codeRemoteCheck pkgs "${pkgs.vscode}/bin/code")) ];
+      home.packages = [ (pkgs.lib.hiPrio (codeRemoteCheck pkgs "${vscode}/bin/code")) ];
 
-      # Remote homes place only these servers; a client outside them downloads one into every home.
       assertions = [
-        {
-          assertion = builtins.elem pkgs.vscode.rev vscodePlacedCommits;
-          message = "VS Code ${pkgs.vscode.version} (${pkgs.vscode.rev}) has no hashed pin: run `vscode-pin` in nix-config's dev shell (modules/home/dev/_vscode-pins.nix)";
-        }
         {
           # VS Code offers no way to enable one again from its own interface.
           assertion = blocked == [ ];
@@ -139,7 +135,7 @@ in
 
       programs.vscode = {
         enable = true;
-        package = pkgs.vscode;
+        package = vscode;
         mutableExtensionsDir = false;
 
         profiles = {

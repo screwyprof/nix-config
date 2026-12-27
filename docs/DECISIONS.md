@@ -312,7 +312,7 @@ in a module BOTH bases import, not in the cage base. And a session directory mus
 
 ---
 
-## 012: The VS Code server is the operator's, pinned to the Mac's client
+## 012: The VS Code server is the operator's, pinned to the Mac's client (the pins moved in 015)
 
 **What sparked this:** Cages kept downloading a ~1.3 GB server with their home "applied". The server commit was
 `pkgs.vscode.rev`, and a cage home is evaluated with its SESSION's nixpkgs (`operator.inputs.nixpkgs.follows`), so
@@ -372,4 +372,26 @@ not the settings that point them at a project's tools.
 - Also gone, unused: the dev container, the Dev Containers extension, pnpm's paths, `rust-overlay`, the devenv cache and
   the z.ai key.
 
-**Stays here:** taste, identity, secrets, and the VS Code server pins from 012, which must match the Mac's client.
+**Stays here:** taste, identity, secrets, and the VS Code server pins from 012, which must match the Mac's client. (015
+moved the pins too.)
+
+---
+
+## 015: VS Code itself comes from nix-devx, app and server together
+
+**What sparked this:** The extensions and claude were vetted in `nix-devx`, but VS Code, which runs with the same
+permissions, was not vetted anywhere: any `nix flake update` here moved it, and `vscode-pin` only copied the matching
+server's hashes. 012 kept the pins here because the server must match the Mac's client, and only this repo knew which
+client that is. But this repo can take the client from `nix-devx` as well.
+
+**Outcome:** The Mac's app is `nix-devx`'s `lib.vscode`, and every remote home places `lib.vscodeServerFiles`. Both come
+from the same locked `nix-devx`, so they match without a check. `vscode-pin`, the pins and the server module are gone.
+
+- 012 still holds for whose server it is: the host configs place it, never a project. A session flake's own `nix-devx`
+  does not decide it.
+- `nix-devx` pins two releases, the newest and the one before. That is what makes the upgrade order work: apply on the
+  node, let the cages `up`, rebuild the Mac last. The `code` wrapper still warns about a home that was skipped.
+
+**Future Me Notes:** `nix flake update nix-devx` is now what upgrades VS Code. If it is more than one
+VS Code release ahead, homes no longer get the server for the Mac's current one. Go through the commits in between, each
+with the full upgrade order: `nix flake lock --override-input nix-devx github:screwyprof/nix-devx/<commit>`.

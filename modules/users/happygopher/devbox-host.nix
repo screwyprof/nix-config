@@ -20,10 +20,6 @@
     }:
     let
       devx = inputs.nix-devx.lib;
-      # The remote server + CLI for every commit pinned in `vscode-remote.nix` (the Mac's client). Placing them is what
-      # stops Remote-SSH fetching ~635MB into this home on every fresh connect: both of its install gates
-      # are existence checks, and a store symlink satisfies them.
-      r = config.flake.lib.vscodeRemote pkgs;
     in
     {
       imports = with config.flake.modules.homeManager; [
@@ -54,8 +50,9 @@
         homeDirectory = "/home/happygopher.guest";
         stateVersion = "24.11";
 
-        # On every home: the server must match the Mac's client, whatever the extensions.
-        file = r.serverFiles;
+        # The server for the Mac's VS Code, which would otherwise download ~635MB into this home. A project's home needs it
+        # too, whatever its extensions.
+        file = devx.vscodeServerFiles pkgs;
       };
 
       # No Go: Go work happens in cages, which declare it themselves.
