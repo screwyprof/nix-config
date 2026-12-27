@@ -345,8 +345,8 @@ other id, built-in extensions aside.
   remote home still on the previous catalog. The other way round does not work: an id new to the catalog stays disabled
   until the Mac is rebuilt with it, so for a new extension the Mac goes first.
 - What the allowlist does not stop: it compares the id an extension claims. Where Nix places the extensions, Nix fixes
-  their content. Elsewhere a newer or fake version of a listed id still runs: a home that does not turn `editors.vscode` on, or an extension shipped inside a trusted
-  project once you click Install.
+  their content. Elsewhere a newer or fake version of a listed id still runs: a home that
+  does not turn `editors.vscode` on, or an extension shipped inside a trusted project once you click Install.
 - Go's telemetry is off on the Mac, the node and in project homes.
 
 **Future Me Notes:** `nix flake update nix-devx` brings new extension versions, already reviewed there. Never make its
@@ -366,9 +366,9 @@ not the settings that point them at a project's tools.
 - Git hooks and the dev shell's Nix tools come from `languages-nix`. The linters left the machine-wide packages: a
   project's shell brings them. nixd and nixfmt are there for a Nix file opened outside a project.
 - `dev` opens shells from the `nix-devx` locked here, not from whatever its `main` holds.
-- `nix-rebuild-native` is gone. Both devbox commands it called were renamed (`sandbox status` is `status`, `vm
-  home-flake` is `vm operator-flake`), and `devbox up` places a declared home. `nativeProjectHome`, its only helper, went
-  with it; `nativeProjectHomeConfig` stays, session flakes use it.
+- `nix-rebuild-native` is gone. Both devbox commands it called were renamed (`sandbox status` is `status`,
+  `vm home-flake` is `vm operator-flake`), and `devbox up` places a declared home. `nativeProjectHome`, its only helper,
+  went with it; `nativeProjectHomeConfig` stays, session flakes use it.
 - Also gone, unused: the dev container, the Dev Containers extension, pnpm's paths, `rust-overlay`, the devenv cache and
   the z.ai key.
 
