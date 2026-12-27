@@ -174,11 +174,11 @@
         "nixpkgs-vscode": "nixpkgs-vscode"
       },
       "locked": {
-        "lastModified": 1798379822,
-        "narHash": "sha256-Ia7VQRMcXHWsVLXgjvXN5ZhLsVBnW56TyiC0uDUimPQ=",
+        "lastModified": 1798381008,
+        "narHash": "sha256-ZnNj6iHtyl3JsmLMW4s3A8JbG0iqR6VYND8V6+gosKw=",
         "owner": "screwyprof",
         "repo": "nix-devx",
-        "rev": "40cdd85bb072f0880481f4ef6b5448585ccff53b",
+        "rev": "e12f57a18bef5d76c04e68dfd670b19496fdb348",
         "type": "github"
       },
       "original": {

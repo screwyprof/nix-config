@@ -365,7 +365,7 @@ not the settings that point them at a project's tools.
 
 - The `editors.vscode` home options from 011 moved to `nix-devx` as `homeModules.editors-vscode`. This repo sets them.
 - Git hooks and the dev shell's Nix tools come from `languages-nix`. The linters left the machine-wide packages: a
-  project's shell brings them.
+  project's shell brings them. nixd and nixfmt are there for a Nix file opened outside a project.
 - `dev` opens shells from the `nix-devx` locked here, not from whatever its `main` holds.
 - `nix-rebuild-native` is gone. It called two devbox commands that no longer exist, and `devbox up` places a declared
   home. `nativeProjectHome`, its only helper, went with it; `nativeProjectHomeConfig` stays, session flakes use it.

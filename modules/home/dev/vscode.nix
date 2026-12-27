@@ -116,7 +116,7 @@ in
       };
 
       # Nix is the one language opened locally here.
-      shared = disableAI // inputs.nix-devx.lib.vscodeSettings.nix;
+      shared = with inputs.nix-devx.lib.vscodeSettings; disableAI // direnv // nix;
     in
     {
       # Wins over the `code` programs.vscode puts on PATH.
