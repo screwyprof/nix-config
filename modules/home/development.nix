@@ -6,7 +6,6 @@
       dev-go-telemetry
       dev-nix
       dev-direnv
-      dev-node
       dev-vscode
       dev-claude
       dev-containers

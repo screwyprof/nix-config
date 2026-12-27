@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, inputs, ... }:
 {
   # The operator's home INSIDE a cage — one per project. The unix user is `dev`, the person is not.
   #
@@ -12,15 +12,15 @@
     }:
     let
       # Pinned server + CLI, same expression the node home uses. Placing them is what stops Remote-SSH
-      # fetching ~635MB into this cage's `$HOME`. devbox ACTIVATES this at every cage `up`, from the ref `vm home-flake`
-      # persists (devbox#360) — unless the project declares its own `devbox.<system>.home`, which
+      # fetching ~635MB into this cage's `$HOME`. devbox ACTIVATES this at every cage `up`, from the ref
+      # `vm operator-flake` persists (devbox#360) — unless the project declares its own `devbox.<system>.home`, which
       # supersedes it (devbox#501). `nix-rebuild-cage <project>` is the manual path, for applying a
       # change without an `up`.
       r = config.flake.lib.vscodeRemote pkgs;
     in
     {
       imports = with config.flake.modules.homeManager; [
-        editors-vscode
+        inputs.nix-devx.homeModules.editors-vscode
         happygopher-vscode-taste
         happygopher-identity
         dev-direnv # loads the project devshell on cd — why anything else is on PATH

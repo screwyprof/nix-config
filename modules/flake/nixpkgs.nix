@@ -4,7 +4,6 @@ let
 in
 {
   flake.overlays.default = lib.composeManyExtensions [
-    inputs.rust-overlay.overlays.default
     (final: _: {
       alias-teacher = final.callPackage ../../pkgs/alias-teacher { };
       zim-plugins = final.callPackage ../../pkgs/zim-plugins { };

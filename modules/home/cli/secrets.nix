@@ -16,13 +16,6 @@
         age.keyFile = "${config.xdg.configHome}/sops/age/keys.txt";
         defaultSopsFile = ../../../secrets/secrets.yaml;
         environment.PATH = lib.mkForce "/usr/bin:/bin:/usr/sbin:/sbin";
-
-        secrets = {
-          zhipu_api_key = {
-            key = "zai/zhipu_api_key";
-            mode = "0400";
-          };
-        };
       };
 
       home.sessionVariables = {

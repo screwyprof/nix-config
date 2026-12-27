@@ -1,17 +1,15 @@
+{ inputs, ... }:
 {
   flake.modules.homeManager.dev-nix =
     { pkgs, lib, ... }:
     {
       home.packages = with pkgs; [
         cachix
-        nixpkgs-fmt
-        statix
-        deadnix
-        nixpkgs-lint
-        nil
+        # For a .nix file opened outside a project's shell: VS Code's Nix settings name these two.
+        nixd
+        nixfmt
         nix-prefetch-github
         nix-prefetch-git
-        nixpkgs-hammering
         flake-checker
       ];
 
@@ -37,7 +35,7 @@
             if [[ -n "''${NIX_DEVX:-}" ]]; then
               flake_ref="path:$NIX_DEVX?dir=shells/$shell"
             else
-              flake_ref="github:screwyprof/nix-devx?dir=shells/$shell"
+              flake_ref="path:${inputs.nix-devx}?dir=shells/$shell"
             fi
             if [ $# -eq 0 ]; then
               nix develop "$flake_ref" --no-write-lock-file
@@ -49,8 +47,7 @@
 
         shellAliases = {
           nix-check = "nix flake check";
-          nix-fmt = "nixpkgs-fmt .";
-          nix-lint = "nixpkgs-lint .";
+          nix-fmt = "nix fmt";
           nix-check-flake = "flake-checker";
           nix-update = "nix flake update";
           nix-update-nixpkgs = "nix flake update nixpkgs";
