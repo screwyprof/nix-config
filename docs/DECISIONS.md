@@ -127,7 +127,7 @@ Initially cargo-culted the Gaetan-style "wrapper pattern" — standard NixOS/HM 
 
 - **specialArgs is a code smell in flake-parts.** If you're passing inputs/self via specialArgs, you probably already have them in the module closure. Check before adding plumbing.
 - **Question every indirection.** `mkPkgs` helper, `meta.nix` module, `_module.args.nixpkgsOverlays` — all replaced by standard Nix patterns (`nixpkgs.overlays`, `flake.overlays.default`, let bindings). If a helper only exists to pass data between two places, there's probably a direct way.
-- **YAGNI for infra too.** Removed parallels host/user, Linux modules. The config pretended to support multi-user/multi-platform when it didn't. Kept `aarch64-linux` in systems only because the devcontainer needs it.
+- **YAGNI for infra too.** Removed parallels host/user, Linux modules. The config pretended to support multi-user/multi-platform when it didn't. Kept `aarch64-linux` in systems for the devbox node and cage homes.
 - **Evolve incrementally, don't design upfront.** Each step (flake-parts → import-tree → flatten) was informed by pain from the previous step. If we'd tried to design the final structure upfront, we'd have gotten it wrong.
 
 **Future Me Notes:** Every `.nix` file in `modules/` is auto-discovered. Non-`.nix` files (configs, plists, yaml) are ignored by import-tree. Adding a module = create one file. If you need multi-user back, it's ~20 minutes of work on the builder. Don't pre-build infrastructure for hypotheticals.
@@ -345,8 +345,7 @@ other id, built-in extensions aside.
   remote home still on the previous catalog. The other way round does not work: an id new to the catalog stays disabled
   until the Mac is rebuilt with it, so for a new extension the Mac goes first.
 - What the allowlist does not stop: it compares the id an extension claims. Where Nix places the extensions, Nix fixes
-  their content. Elsewhere a newer or fake version of a listed id still runs: this repo's dev container, which installs
-  four from the marketplace, a home that does not turn `editors.vscode` on, or an extension shipped inside a trusted
+  their content. Elsewhere a newer or fake version of a listed id still runs: a home that does not turn `editors.vscode` on, or an extension shipped inside a trusted
   project once you click Install.
 - Go's telemetry is off on the Mac, the node and in project homes.
 
@@ -367,8 +366,9 @@ not the settings that point them at a project's tools.
 - Git hooks and the dev shell's Nix tools come from `languages-nix`. The linters left the machine-wide packages: a
   project's shell brings them. nixd and nixfmt are there for a Nix file opened outside a project.
 - `dev` opens shells from the `nix-devx` locked here, not from whatever its `main` holds.
-- `nix-rebuild-native` is gone. It called two devbox commands that no longer exist, and `devbox up` places a declared
-  home. `nativeProjectHome`, its only helper, went with it; `nativeProjectHomeConfig` stays, session flakes use it.
+- `nix-rebuild-native` is gone. Both devbox commands it called were renamed (`sandbox status` is `status`, `vm
+  home-flake` is `vm operator-flake`), and `devbox up` places a declared home. `nativeProjectHome`, its only helper, went
+  with it; `nativeProjectHomeConfig` stays, session flakes use it.
 - Also gone, unused: the dev container, the Dev Containers extension, pnpm's paths, `rust-overlay`, the devenv cache and
   the z.ai key.
 
