@@ -114,6 +114,9 @@ in
         "workbench.settings.showAISearchToggle" = false;
         "workbench.secondarySideBar.defaultVisibility" = "hidden";
       };
+
+      # Nix is the one language opened locally here.
+      shared = disableAI // inputs.nix-devx.lib.vscodeSettings.nix;
     in
     {
       # Wins over the `code` programs.vscode puts on PATH.
@@ -153,9 +156,6 @@ in
               # Language Support
               catalog."jnoortheen.nix-ide"
 
-              # Dev containers
-              catalog."ms-vscode-remote.remote-containers"
-
               # Remote-SSH (devbox VM)
               catalog."ms-vscode-remote.remote-ssh"
 
@@ -163,7 +163,7 @@ in
               catalog."mkhl.direnv"
             ];
 
-            userSettings = disableAI // {
+            userSettings = shared // {
               # A temp hack to avoid errors for extensions which haven't migrated yet
               # https=//code.visualstudio.com/updates/v1_101#_web-environment-detection
               "extensions.supportNodeGlobalNavigator" = true;
@@ -281,12 +281,6 @@ in
               "coverage-gutters.showLineCoverage" = true;
               "coverage-gutters.showRulerCoverage" = true;
               "coverage-gutters.highlightdark" = "rgba(64,128,64,0.4)";
-
-              # File associations
-              "files.associations" = {
-                "*.go" = "go";
-                "*.rs" = "rust";
-              };
 
               # Theme and icon settings
               # Rounded floating panels: default true by 1.139.1 (was false in 1.133.0); an explicit value beats the experiment.

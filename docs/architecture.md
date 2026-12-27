@@ -33,7 +33,7 @@ modules/
 ├── home/                      # Home-manager feature modules
 │   ├── core.nix               # Aggregator: fonts, gnu-utils, vim, fastfetch, safe-rm
 │   ├── cli.nix                # Aggregator: zsh, bat, fzf, cheat, tldr, zoxide, etc.
-│   ├── development.nix        # Aggregator: git, nix, direnv, node, python, vscode, etc.
+│   ├── development.nix        # Aggregator: git, nix, direnv, vscode, etc.
 │   ├── core/                  # Core feature modules
 │   ├── cli/                   # CLI tool modules
 │   ├── dev/                   # Development tool modules
@@ -74,7 +74,7 @@ Aggregator modules compose feature modules:
 { config, ... }: {
   flake.modules.homeManager.development = {
     imports = with config.flake.modules.homeManager; [
-      dev-git dev-nix dev-direnv dev-node dev-python dev-vscode dev-claude dev-containers
+      dev-git dev-nix dev-direnv dev-vscode dev-claude dev-containers
     ];
   };
 }
@@ -127,14 +127,14 @@ Users are `attrsOf (listOf deferredModule)` — keys are usernames, values are l
 Dev tooling (devshell, treefmt, pre-commit) lives in a separate **flake-parts partition** with its own `flake.lock`. This means `nix eval .#darwinConfigurations.macbook` never fetches dev-only inputs.
 
 - `dev/flake.nix` — declares dev-only inputs (pre-commit-hooks, treefmt-nix, nix-filter)
-- `dev/flake-module.nix` — configures treefmt (nixfmt), pre-commit hooks (statix, deadnix, nil, flake-checker), and devShell
+- `dev/flake-module.nix` — turns on nix-devx's `languages-nix` (tools, formatter, pre-commit hooks) and adds the devShell
 - `modules/flake/partitions.nix` — routes `devShells`, `checks`, `formatter` to the dev partition
 
 ## Overlay System
 
 Custom packages are exposed as `flake.overlays.default` (defined in `modules/flake/nixpkgs.nix`):
 
-- Composes rust-overlay + custom packages via `lib.composeManyExtensions`
+- Composes the custom packages via `lib.composeManyExtensions`
 - Platform-conditional packages (e.g., `mysides` is Darwin-only)
 - Consumed by both `perSystem` (for `nix build .#package`) and darwin system config (via `nixpkgs.overlays`)
 
@@ -170,7 +170,7 @@ These are integrated with:
 Isolated development shells via [nix-devx](https://github.com/screwyprof/nix-devx):
 - **go**, **rust**, **nix**, **claude**, **claude-unrestricted**, **bmad-method** — Ad-hoc shells from nix-devx
 - Entered via `dev <name>` shell function (wraps `nix develop` with nix-devx)
-- Set `NIX_DEVX` env var for local clone path, otherwise fetches from GitHub
+- Uses the nix-devx pinned in `flake.lock`; set `NIX_DEVX` to a local clone to override
 - In practice, per-project `flake.nix` + `direnv` is used more often
 
 Development tools installed system-wide:
@@ -286,7 +286,7 @@ darwin-rebuild switch
 
 ## Pre-commit Hooks
 
-Enforced via the dev partition:
+Enforced via the dev partition, by nix-devx's `languages-nix`:
 - **nixfmt** — Code formatting
 - **statix** — Anti-pattern detection
 - **deadnix** — Unused binding detection

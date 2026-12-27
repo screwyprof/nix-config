@@ -1,35 +1,19 @@
-# A NATIVE devbox project's home. Its own file so `flake.lib` and `flake.homeConfigurations` are not
-# interleaved under one `flake` key, which statix flags.
-{ config, lib, ... }:
+{ config, ... }:
 {
-  # A NATIVE project's home, derived from `devbox-host` so it IS the operator's environment rather
-  # than a second copy of it — only `homeDirectory` moves.
+  # A NATIVE devbox project's home, for its session flake to extend: `devbox-host` with another `homeDirectory`, so it
+  # IS the operator's environment rather than a second copy of it. The CONFIG, not the activationPackage, because the
+  # project adds its own extensions and settings.
   #
-  # Parameterised because `home-files` is NOT relocatable: `.zshenv`, `.config/zsh/{.zshenv,.zshrc,.zimrc}`
-  # bake the home path, so reusing the login generation points ZDOTDIR, HISTFILE and the completion
-  # cache back at `/home/happygopher.guest`. Verified by building both and diffing.
-  #
-  # A FUNCTION, not an attrset of configurations: the set of native projects is runtime state on the
-  # node, not something this flake can enumerate. `nix-rebuild-native` applies it per project.
-  #
-  # NAMED arguments rather than a bare `project:` string, because there are now two of them and the second
-  # is optional. The old positional form has one caller, `nix-rebuild-native`, updated with it.
-  # The CONFIG, so a caller can extend it further. `nativeProjectHome` below stays the
-  # activationPackage wrapper `nix-rebuild-native` already calls.
-  #
-  # `placeVscodeExtensions = false` lives HERE, not in the caller: `devbox-host` places the operator's
-  # own set, Rust included, in their LOGIN home, which is right for a Rust repo and wrong for a Go one.
-  # A project home must never inherit it — the project declares what the repo is written in.
+  # Per project because `home-files` is not relocatable: `.zshenv` and `.config/zsh/*` bake the home path. A function
+  # because the set of native projects is runtime state on the node.
   flake.lib.nativeProjectHomeConfig =
     { project }:
     config.flake.homeConfigurations."devbox-host".extendModules {
       modules = [
         {
+          # The login home's extensions suit the operator's own repos. A project declares what it is written in.
           _module.args.placeVscodeExtensions = false;
-          imports = with config.flake.modules.homeManager; [
-            editors-vscode
-            happygopher-vscode-taste
-          ];
+          imports = [ config.flake.modules.homeManager.happygopher-vscode-taste ];
         }
         (
           { lib, ... }:
@@ -39,7 +23,4 @@
         )
       ];
     };
-
-  flake.lib.nativeProjectHome =
-    { project }: (config.flake.lib.nativeProjectHomeConfig { inherit project; }).activationPackage;
 }

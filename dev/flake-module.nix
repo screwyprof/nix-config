@@ -3,14 +3,20 @@
   imports = [
     inputs.treefmt-nix.flakeModule
     inputs.pre-commit-hooks.flakeModule
+    inputs.nix-devx.flakeModules.languages-nix
   ];
 
   perSystem =
     { config, pkgs, ... }:
     {
+      languages.nix = {
+        enable = true;
+        hooks = true;
+        formatters = true;
+      };
+
       treefmt = {
         projectRootFile = "flake.nix";
-        programs.nixfmt.enable = true;
         settings.global.excludes = [
           ".direnv/*"
           ".git/*"
@@ -31,17 +37,6 @@
             "result"
           ];
         };
-        hooks = {
-          statix.enable = true;
-          deadnix = {
-            enable = true;
-            settings = {
-              noLambdaPatternNames = true;
-            };
-          };
-          nil.enable = true;
-          flake-checker.enable = true;
-        };
       };
 
       # Evaluation only (no build): surfaces the Mac's assertions and eval errors in `nix flake check`.
@@ -50,6 +45,7 @@
       } "touch $out";
 
       devShells.default = pkgs.mkShell {
+        inputsFrom = [ config.languages.nix.devShell ];
         buildInputs = [
           pkgs.pre-commit
           (pkgs.writeShellApplication {

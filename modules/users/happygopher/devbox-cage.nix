@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, inputs, ... }:
 {
   # The operator's home INSIDE a cage — one per project. The unix user is `dev`, the person is not.
   #
@@ -20,7 +20,7 @@
     in
     {
       imports = with config.flake.modules.homeManager; [
-        editors-vscode
+        inputs.nix-devx.homeModules.editors-vscode
         happygopher-vscode-taste
         happygopher-identity
         dev-direnv # loads the project devshell on cd — why anything else is on PATH

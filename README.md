@@ -117,7 +117,7 @@ dev rust              # Rust dev shell
 dev claude            # Claude + MCP servers (restricted)
 dev claude-unrestricted  # Claude + MCP (skip permissions)
 
-# Set NIX_DEVX=/path/to/nix-devx for local clone, otherwise fetches from GitHub
+# The nix-devx pinned in flake.lock. Set NIX_DEVX=/path/to/nix-devx for a local clone
 # Reality: I just create flake.nix per project
 # Just cd into any project with flake.nix and direnv does the rest
 ```
@@ -129,20 +129,17 @@ Three homes the Mac config doesn't cover: the devbox **node**, the **cage** I ac
 repo, and a cage's system closure is built by devbox — so they are standalone `homeConfigurations`,
 applied by hand.
 
-Once the node config is active, each has an alias (from `dev-nix`, Linux-only):
+Once the node config is active, the first two have an alias (from `dev-nix`, Linux-only):
 
 ```bash
 nix-rebuild-devbox                 # the node's own home            (run from this repo)
 nix-rebuild-cage payment           # a cage's /home/dev             (run from this repo)
-nix-rebuild-native devbox-planer   # a native project's home        (any cwd)
 ```
 
-`nix-rebuild-native` is the odd one out on purpose. A native devbox project runs UNCAGED as the
-operator with `$HOME` rewritten to `/work/projects/<name>/home`, so that home needs its own generation
-— the login one is not relocatable, since `.zshenv` and `.config/zsh/*` bake the home path. It builds
-from `${self}`, this flake's own store path, so it needs no particular cwd; the trade is that a config
-change reaches a project home only after `nix-rebuild-devbox` **and a new shell**. It refuses a
-non-native project, because that home belongs to the cage.
+A native project runs uncaged as the operator with `$HOME` rewritten to `/work/projects/<name>/home`, so that home
+needs its own generation: `.zshenv` and `.config/zsh/*` bake the home path. Its session flake declares that home, with
+`lib.nativeProjectHomeConfig`, and `devbox up` places it. The same goes for a cage whose session flake declares a home;
+`nix-rebuild-cage` is for one that does not.
 
 The long forms, and what to use the first time:
 
@@ -169,8 +166,8 @@ scripts, `ssh <host> <command>` and devbox's session rail stay on bash.
 **Extensions differ by surface, and all come from `nix-devx`'s [vetted
 catalog](https://github.com/screwyprof/nix-devx/blob/main/docs/vscode-catalog.md).** The Mac and the node get
 their sets from here. A project whose session flake turns `editors.vscode` on gets the theme from here and the rest from
-that flake. The Mac's VS Code disables any extension the catalog does not list, in remote windows and dev containers
-too, so add it to the catalog first.
+that flake. The Mac's VS Code disables any extension the catalog does not list, in remote windows too,
+so add it to the catalog first.
 
 ## Honest Trade-offs
 

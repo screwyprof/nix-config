@@ -352,3 +352,24 @@ other id, built-in extensions aside.
 
 **Future Me Notes:** `nix flake update nix-devx` brings new extension versions, already reviewed there. Never make its
 `nixpkgs-vscode` input follow ours: that input is what was reviewed.
+
+---
+
+## 014: What another project could use lives in nix-devx
+
+**What sparked this:** This repo still carried its own copies of things `nix-devx` has: git hooks, Nix linters for every
+shell, editor settings. One gap came from the split itself: the node's login home had the Nix and Rust extensions, but
+not the settings that point them at a project's tools.
+
+**Outcome:**
+
+- The `editors.vscode` home options from 011 moved to `nix-devx` as `homeModules.editors-vscode`. This repo sets them.
+- Git hooks and the dev shell's Nix tools come from `languages-nix`. The linters left the machine-wide packages: a
+  project's shell brings them.
+- `dev` opens shells from the `nix-devx` locked here, not from whatever its `main` holds.
+- `nix-rebuild-native` is gone. It called two devbox commands that no longer exist, and `devbox up` places a declared
+  home. `nativeProjectHome`, its only helper, went with it; `nativeProjectHomeConfig` stays, session flakes use it.
+- Also gone, unused: the dev container, the Dev Containers extension, pnpm's paths, `rust-overlay`, the devenv cache and
+  the z.ai key.
+
+**Stays here:** taste, identity, secrets, and the VS Code server pins from 012, which must match the Mac's client.
