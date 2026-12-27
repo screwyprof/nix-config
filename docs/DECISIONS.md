@@ -392,5 +392,6 @@ from the same locked `nix-devx`, so they match without a check. `vscode-pin`, th
 - `nix-devx` pins two releases, the newest and the one before. That is what makes the upgrade order work: apply on the
   node, let the cages `up`, rebuild the Mac last. The `code` wrapper still warns about a home that was skipped.
 
-**Future Me Notes:** `nix flake update nix-devx` is now what upgrades VS Code. Skip none of its releases: a home that is
-two behind has no server the Mac can use, and downloads one.
+**Future Me Notes:** `nix flake update nix-devx` is now what upgrades VS Code. If it is more than one
+VS Code release ahead, homes no longer get the server for the Mac's current one. Go through the commits in between, each
+with the full upgrade order: `nix flake lock --override-input nix-devx github:screwyprof/nix-devx/<commit>`.
