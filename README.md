@@ -135,6 +135,7 @@ Once the node config is active, the first two have a command (from `devbox-host`
 ```bash
 nix-rebuild-devbox                 # the node's own home            (run from this repo)
 nix-rebuild-cage payment           # a cage's /home/dev             (run from this repo)
+root                               # on the node: a root shell with my tools
 ```
 
 A native project runs uncaged as the operator with `$HOME` rewritten to `/work/projects/<name>/home`, so that home

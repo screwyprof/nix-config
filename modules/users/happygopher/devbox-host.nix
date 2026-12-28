@@ -25,6 +25,7 @@
       imports = with config.flake.modules.homeManager; [
         inputs.nix-devx.homeModules.editors-vscode
         happygopher-identity
+        devbox-root-shell
         dev-direnv
         dev-git
         dev-go-telemetry
