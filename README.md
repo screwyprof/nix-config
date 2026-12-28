@@ -92,7 +92,7 @@ sudo nix --extra-experimental-features "nix-command flakes" run nix-darwin -- sw
 Every rebuild after that just uses the alias:
 
 ```bash
-nix-rebuild-host      # darwin-rebuild switch --sudo --flake .#macbook
+nix-rebuild-host      # darwin-rebuild switch --sudo --flake '.#macbook'
 ```
 
 ### Post-Install
