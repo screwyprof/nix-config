@@ -14,10 +14,7 @@ let
 
       modules = lib.mkOption {
         type = with lib.types; listOf deferredModule;
-        default = with config.flake.modules.darwin; [
-          system
-          spotlight
-        ];
+        default = [ config.flake.modules.darwin.system ];
         description = "Darwin system modules for this host.";
       };
 
@@ -58,7 +55,6 @@ in
 
               # User configuration
               {
-                spotlight.users = usernames hostOpts;
                 users.users = lib.genAttrs (usernames hostOpts) (username: {
                   name = username;
                   home = "/Users/${username}";
@@ -73,6 +69,11 @@ in
                   useUserPackages = true;
                   backupFileExtension = "bak";
                   users = lib.genAttrs (usernames hostOpts) (username: {
+                    # Real copies: Spotlight does not index home-manager's default symlinks into the store.
+                    targets.darwin = {
+                      linkApps.enable = false;
+                      copyApps.enable = true;
+                    };
                     imports = [
                       inputs.sops-nix.homeManagerModules.sops
                       inputs.nix-index-database.homeModules.nix-index

@@ -70,7 +70,7 @@ First-time setup on a fresh Mac. I only do this 2-3 times a year, so it's writte
    cd ~/nix-config
    ```
 
-5. **Grant the terminal App Management** (System Settings → Privacy & Security → App Management; Full Disk Access also covers it) and restart it. Casks that modify app bundles in `/Applications` (Parallels Desktop) need it, and macOS denies it silently, with no prompt, to command-line tools.
+5. **Grant the terminal App Management** (System Settings → Privacy & Security → App Management; Full Disk Access also covers it) and restart it. Casks that modify app bundles in `/Applications` (Parallels Desktop) need it, and macOS denies it silently. home-manager needs it too, to update its app copies. with no prompt, to command-line tools.
 
 6. **Restore the age key** to `~/.config/sops/age/keys.txt` (mode 600). sops-nix decrypts secrets at login; without the key it fails once and stays failed until re-run:
    ```bash

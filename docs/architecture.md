@@ -27,8 +27,7 @@ modules/
 │   └── darwin/
 │       ├── shared/
 │       │   ├── builder.nix    # darwinHosts option + host factory
-│       │   ├── system.nix     # All darwin system config (nix, homebrew, sops, etc.)
-│       │   └── spotlight.nix  # Spotlight-compatible app launchers
+│       │   └── system.nix     # All darwin system config (nix, homebrew, sops, etc.)
 │       └── macbook.nix        # Host declaration
 ├── home/                      # Home-manager feature modules
 │   ├── core.nix               # Aggregator: fonts, gnu-utils, vim, fastfetch, safe-rm
@@ -113,14 +112,14 @@ Hosts are declared using the `darwinHosts` option defined in `builder.nix`:
 ```
 
 The builder automatically wires up:
-- nix-darwin system configuration (system.nix + spotlight.nix)
+- nix-darwin system configuration (system.nix)
 - home-manager with default modules (core, cli, development, darwin-brew, darwin-colima)
 - Per-user home-manager modules merged on top of defaults
 - sops-nix, nix-index-database, zimfw-nix, nix-themes integrations
 
 ### Users
 
-Users are `attrsOf (listOf deferredModule)` — keys are usernames, values are lists of per-user home-manager modules. The builder creates `users.users`, `home-manager.users`, and `spotlight.users` entries for each.
+Users are `attrsOf (listOf deferredModule)` — keys are usernames, values are lists of per-user home-manager modules. The builder creates `users.users` and `home-manager.users` entries for each.
 
 ## Dev Partition
 
@@ -271,11 +270,11 @@ darwin-rebuild switch
         │   ├── Nix daemon config
         │   ├── Homebrew (casks, brews, MAS apps)
         │   ├── PAM (TouchID for sudo)
-        │   ├── environment.profiles (PATH)
-        │   └── Spotlight app launchers
+        │   └── environment.profiles (PATH)
         │
         └── Home-Manager activation (per user)
             ├── Dotfiles (~/.zshrc, ~/.config/*, ...)
+            ├── App copies → ~/Applications/Home Manager Apps (Spotlight finds them)
             ├── Packages → /etc/profiles/per-user/<username>
             ├── Shell config (zsh, fzf, bat, eza, ...)
             ├── Dev tools (git, direnv, node, python, ...)
