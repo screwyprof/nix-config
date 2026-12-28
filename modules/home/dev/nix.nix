@@ -57,7 +57,7 @@
           if pkgs.stdenv.hostPlatform.isDarwin then
             {
               # `--sudo` builds as you and activates as root, without passing your environment on.
-              nix-rebuild-host = "darwin-rebuild switch --sudo --flake .#macbook";
+              nix-rebuild-host = "darwin-rebuild switch --sudo --flake '.#macbook'";
             }
           else
             { }

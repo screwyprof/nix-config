@@ -46,10 +46,8 @@ in
             "flakes"
           ];
           build-users-group = "nixbld";
-          trusted-users = [
-            "root"
-            systemAdmin
-          ];
+          # Not the admin user: any program running as a trusted user can feed Nix fake packages. Add caches below.
+          trusted-users = [ "root" ];
           download-buffer-size = 100000000;
           warn-dirty = false;
 
