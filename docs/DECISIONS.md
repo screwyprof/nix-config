@@ -395,3 +395,17 @@ from the same locked `nix-devx`, so they match without a check. `vscode-pin`, th
 **Future Me Notes:** `nix flake update nix-devx` is now what upgrades VS Code. If it is more than one
 VS Code release ahead, homes no longer get the server for the Mac's current one. Go through the commits in between, each
 with the full upgrade order: `nix flake lock --override-input nix-devx github:screwyprof/nix-devx/<commit>`.
+
+---
+
+## 016: No container engine on the Mac
+
+**What sparked this:** Containers run inside devbox now. Colima no longer started by itself, but its wrapper script, two
+long configs and aliases were still here.
+
+**Outcome:** Colima, the docker client and the docker aliases are gone from the Mac. `lima` stays, because it runs the
+devbox VM. Cages keep the docker aliases; their `docker` comes from devbox.
+
+**Future Me Notes:** Removing the config does not remove Colima's virtual machines. `colima delete --data -p <name>`
+does, with the images and volumes in them (without `--data` those can stay on disk). It needs the `colima` command: run it
+before the rebuild, or later through `nix run nixpkgs#colima`.

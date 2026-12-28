@@ -92,7 +92,7 @@ sudo nix --extra-experimental-features "nix-command flakes" run nix-darwin -- sw
 Every rebuild after that just uses the alias:
 
 ```bash
-nix-rebuild-host      # darwin-rebuild switch --flake .#macbook
+nix-rebuild-host      # darwin-rebuild switch --sudo --flake .#macbook
 ```
 
 ### Post-Install
@@ -107,9 +107,10 @@ nix-rebuild-host      # darwin-rebuild switch --flake .#macbook
 # System management
 nix-rebuild-host      # Rebuild macbook
 nix-check             # Run flake checks + pre-commit hooks
-nix-update            # Update all flake inputs
+nix-update            # Update all flake inputs, dev/ too
 nix-fmt               # Format Nix files
 nix-cleanup           # Garbage collect + optimize
+unquarantine <file>   # Let macOS open a download it blocks
 
 # Development (via nix-devx)
 dev go                # Go dev shell
@@ -126,10 +127,10 @@ dev claude-unrestricted  # Claude + MCP (skip permissions)
 
 Three homes the Mac config doesn't cover: the devbox **node**, the **cage** I actually work in, and a
 **native project's** home. None has a host config here — the node's NixOS config lives in the devbox
-repo, and a cage's system closure is built by devbox — so they are standalone `homeConfigurations`,
-applied by hand.
+repo, and a cage's system closure is built by devbox — so they are standalone `homeConfigurations`.
+devbox places them: `devbox vm apply` the node's, `devbox up` a cage's. The commands below are for applying an edit by hand.
 
-Once the node config is active, the first two have an alias (from `dev-nix`, Linux-only):
+Once the node config is active, the first two have a command (from `devbox-host`):
 
 ```bash
 nix-rebuild-devbox                 # the node's own home            (run from this repo)
@@ -174,12 +175,12 @@ so add it to the catalog first.
 **Accepted**:
 - 50GB Nix store — Complete reproducibility
 - High complexity — But AI makes it manageable now
-- macOS-only — Optimized for what I actually use
+- macOS plus devbox — Optimized for what I actually use
 - Some maintenance time — Worth it for daily productivity
 - ~10min rebuilds — Acceptable for full system updates
 
 **Rejected**:
-- Cross-platform purity (this is macOS-only)
+- Cross-platform purity (this is macOS and devbox, nothing else)
 - Team-friendly (this is MY config, use at your own risk)
 - Minimal/simple (I want all my tools configured perfectly)
 

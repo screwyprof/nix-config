@@ -20,11 +20,11 @@
 
       programs.zsh = {
         initContent = lib.mkAfter ''
-          function nix-rebuild() {
-            if [[ "$(uname)" == "Darwin" ]]; then
-              sudo --preserve-env darwin-rebuild switch --flake ".#$1"
-            else
-              nixos-rebuild switch --flake ".#$1"
+          # A bare `nix-update` also moves a separate dev lock, which nothing else would.
+          function nix-update() {
+            nix flake update "$@" || return
+            if [[ $# -eq 0 && -f dev/flake.nix ]]; then
+              nix flake update --flake ./dev
             fi
           }
 
@@ -49,7 +49,6 @@
           nix-check = "nix flake check";
           nix-fmt = "nix fmt";
           nix-check-flake = "flake-checker";
-          nix-update = "nix flake update";
           nix-update-nixpkgs = "nix flake update nixpkgs";
           nix-cleanup = "sudo -H nix-collect-garbage --delete-older-than 7d && sudo -H nix store optimise";
           nix-store-size = "du -sh /nix/store";
@@ -57,7 +56,8 @@
         // (
           if pkgs.stdenv.hostPlatform.isDarwin then
             {
-              nix-rebuild-host = "nix-rebuild macbook";
+              # `--sudo` builds as you and activates as root, without passing your environment on.
+              nix-rebuild-host = "darwin-rebuild switch --sudo --flake .#macbook";
             }
           else
             { }

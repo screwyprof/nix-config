@@ -31,7 +31,6 @@ let
     cli
     development
     darwin-brew
-    darwin-colima
   ];
 in
 {

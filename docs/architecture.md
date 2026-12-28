@@ -27,26 +27,26 @@ modules/
 │   └── darwin/
 │       ├── shared/
 │       │   ├── builder.nix    # darwinHosts option + host factory
-│       │   └── system.nix     # All darwin system config (nix, homebrew, sops, etc.)
+│       │   └── system.nix     # All darwin system config (nix, homebrew, etc.)
 │       └── macbook.nix        # Host declaration
 ├── home/                      # Home-manager feature modules
 │   ├── core.nix               # Aggregator: fonts, gnu-utils, vim, fastfetch, safe-rm
-│   ├── cli.nix                # Aggregator: zsh, bat, fzf, cheat, tldr, zoxide, etc.
+│   ├── cli.nix                # Aggregator: zsh, bat, fzf, tldr, zoxide, etc.
 │   ├── development.nix        # Aggregator: git, nix, direnv, vscode, etc.
 │   ├── core/                  # Core feature modules
 │   ├── cli/                   # CLI tool modules
 │   ├── dev/                   # Development tool modules
-│   └── darwin/                # macOS-specific: brew, colima
+│   └── darwin/                # macOS-specific: brew
 ├── users/
 │   └── happygopher/
-│       └── darwin.nix         # Per-user config: macOS prefs, git identity, iTerm2, Terminal
+│       ├── darwin.nix         # The Mac: macOS prefs, iTerm2, Terminal
+│       ├── devbox-host.nix    # The devbox node's login home
+│       └── devbox-cage.nix    # The home a devbox cage gets
 dev/                           # Dev partition (separate flake.lock)
 ├── flake.nix                  # Dev-only inputs: pre-commit-hooks, treefmt-nix, nix-filter
 └── flake-module.nix           # Devshell + treefmt + pre-commit config
 pkgs/                          # Custom packages + local flakes
 ├── alias-teacher/             # ZSH alias teaching plugin
-├── bmad-method/               # AI agent framework
-├── markdown-tree-parser/      # Markdown document parser
 ├── mysides/                   # macOS Finder sidebar management
 ├── zim-plugins/               # Custom ZIM plugins
 ├── zimfw-nix/                 # Local flake: ZIM framework HM module
@@ -73,7 +73,7 @@ Aggregator modules compose feature modules:
 { config, ... }: {
   flake.modules.homeManager.development = {
     imports = with config.flake.modules.homeManager; [
-      dev-git dev-nix dev-direnv dev-vscode dev-claude dev-containers
+      dev-git dev-nix dev-direnv dev-vscode dev-claude dev-lima
     ];
   };
 }
@@ -113,7 +113,7 @@ Hosts are declared using the `darwinHosts` option defined in `builder.nix`:
 
 The builder automatically wires up:
 - nix-darwin system configuration (system.nix)
-- home-manager with default modules (core, cli, development, darwin-brew, darwin-colima)
+- home-manager with default modules (core, cli, development, darwin-brew)
 - Per-user home-manager modules merged on top of defaults
 - sops-nix, nix-index-database, zimfw-nix, nix-themes integrations
 
@@ -167,7 +167,7 @@ These are integrated with:
 ## Development Environments
 
 Isolated development shells via [nix-devx](https://github.com/screwyprof/nix-devx):
-- **go**, **rust**, **nix**, **claude**, **claude-unrestricted**, **bmad-method** — Ad-hoc shells from nix-devx
+- **go**, **rust**, **nix**, **claude**, **claude-unrestricted** — Ad-hoc shells from nix-devx
 - Entered via `dev <name>` shell function (wraps `nix develop` with nix-devx)
 - Uses the nix-devx pinned in `flake.lock`; set `NIX_DEVX` to a local clone to override
 - In practice, per-project `flake.nix` + `direnv` is used more often
@@ -175,7 +175,7 @@ Isolated development shells via [nix-devx](https://github.com/screwyprof/nix-dev
 Development tools installed system-wide:
 - Git with delta diff viewer, GitHub CLI
 - direnv with nix-direnv for automatic environment activation
-- Docker via colima (managed by launchd agent)
+- lima, which runs the devbox VM; Docker lives in devbox, not on the Mac
 - Claude Code, VSCode with Nix IDE
 
 ## Homebrew Integration
@@ -188,8 +188,6 @@ GUI apps managed declaratively via `nix-homebrew` with immutable taps (pinned as
 ## Custom Packages
 
 - **alias-teacher** — Enhanced ZSH plugin that finds most specific alias matches and shows related aliases for discovery
-- **bmad-method** — AI agent framework (BMad-METHOD) packaged as Nix derivation
-- **markdown-tree-parser** — NPM package for parsing markdown documents
 - **mysides** — macOS Finder sidebar management tool (Objective-C, arm64)
 - **zim-plugins** — Custom ZIM framework plugins (enhanced-paste, p10k config)
 - **zimfw-nix** — Local flake providing ZIM framework as a home-manager module
@@ -255,9 +253,9 @@ darwin-rebuild switch --rollback
 
 The HM gcroot (`~/.local/state/home-manager/gcroots/current-home`) points to the current HM generation store path but only tracks the latest — no history. This gcroot exists solely to prevent garbage collection of the active HM closure.
 
-### Why Not Build Home-Manager Separately?
+### Why Not Build the Mac's Home Separately?
 
-Since HM is integrated as a darwin module, adding a standalone `homeConfigurations` output would create **two profiles managing the same dotfiles** — the integrated one (via `darwin-rebuild`) and the standalone one (via `home-manager switch`). Their activation scripts would conflict.
+Since HM is integrated as a darwin module, a standalone `homeConfigurations` output for the Mac would create **two profiles managing the same dotfiles** — the integrated one (via `darwin-rebuild`) and the standalone one (via `home-manager switch`). Their activation scripts would conflict.
 
 In practice, `darwin-rebuild switch` is fast enough (~1 min) that maintaining a separate HM build path isn't worth the complexity and risk.
 
@@ -277,7 +275,7 @@ darwin-rebuild switch
             ├── App copies → ~/Applications/Home Manager Apps (Spotlight finds them)
             ├── Packages → /etc/profiles/per-user/<username>
             ├── Shell config (zsh, fzf, bat, eza, ...)
-            ├── Dev tools (git, direnv, node, python, ...)
+            ├── Dev tools (git, direnv, ...)
             ├── macOS user defaults (keyboard, dock, finder)
             ├── App profiles (iTerm2, Terminal.app)
             └── gcroot → ~/.local/state/home-manager/gcroots/current-home

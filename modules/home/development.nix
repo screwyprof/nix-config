@@ -8,7 +8,7 @@
       dev-direnv
       dev-vscode
       dev-claude
-      dev-containers
+      dev-lima
     ];
   };
 }
