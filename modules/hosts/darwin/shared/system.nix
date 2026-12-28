@@ -88,7 +88,7 @@ in
         };
       };
 
-      # Keep three system generations, whatever their age. Runs just before nix.gc, so it can free the rest.
+      # Keep at most three system generations. Runs just before nix.gc, so that can free the rest.
       launchd.daemons.nix-gc-system-profiles = {
         command = "/bin/sh -c '/nix/var/nix/profiles/system/sw/bin/nix-env --delete-generations +3 --profile /nix/var/nix/profiles/system'";
         serviceConfig = {
@@ -124,8 +124,8 @@ in
 
         onActivation = {
           cleanup = "zap";
-          # brew drops the cached sudo login when it starts, so an upgrade that needs root asks for the password again.
-          # Most of these apps update themselves; `brew upgrade` does the rest.
+          # brew drops the cached sudo login before it first needs root, so such an upgrade asks for the password again.
+          # Most of these apps update themselves; `brew upgrade` and the App Store do the rest.
           upgrade = false;
         };
 
