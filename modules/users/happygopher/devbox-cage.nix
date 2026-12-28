@@ -20,7 +20,7 @@
         dev-go-telemetry
         dev-git-https-remotes
         # UX only — the cage's container capability supplies `docker`/`docker-compose` itself, as a
-        # wrapper over rootless podman. Importing `dev-containers` instead would add a second client
+        # wrapper over rootless podman. Adding `pkgs.docker` would put a second client
         # earlier on PATH with no daemon behind it.
         dev-containers-shell
         core-vim
