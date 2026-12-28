@@ -107,7 +107,7 @@ nix-rebuild-host      # darwin-rebuild switch --sudo --flake .#macbook
 # System management
 nix-rebuild-host      # Rebuild macbook
 nix-check             # Run flake checks + pre-commit hooks
-nix-update            # Update all flake inputs
+nix-update            # Update all flake inputs, dev/ too
 nix-fmt               # Format Nix files
 nix-cleanup           # Garbage collect + optimize
 unquarantine <file>   # Let macOS open a download it blocks

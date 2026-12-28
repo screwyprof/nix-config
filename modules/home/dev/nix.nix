@@ -20,6 +20,14 @@
 
       programs.zsh = {
         initContent = lib.mkAfter ''
+          # A bare `nix-update` also moves a separate dev lock, which nothing else would.
+          function nix-update() {
+            nix flake update "$@" || return
+            if [[ $# -eq 0 && -f dev/flake.nix ]]; then
+              nix flake update --flake ./dev
+            fi
+          }
+
           function dev() {
             local shell="$1"
             shift
@@ -41,7 +49,6 @@
           nix-check = "nix flake check";
           nix-fmt = "nix fmt";
           nix-check-flake = "flake-checker";
-          nix-update = "nix flake update";
           nix-update-nixpkgs = "nix flake update nixpkgs";
           nix-cleanup = "sudo -H nix-collect-garbage --delete-older-than 7d && sudo -H nix store optimise";
           nix-store-size = "du -sh /nix/store";
