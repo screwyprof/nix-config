@@ -5,7 +5,7 @@
       cheatsheets = pkgs.fetchFromGitHub {
         owner = "cheat";
         repo = "cheatsheets";
-        rev = "master";
+        rev = "36bdb99dcfadde210503d8c2dcf94b34ee950e1d";
         sha256 = "sha256-Afv0rPlYTCsyWvYx8UObKs6Me8IOH5Cv5u4fO38J8ns=";
       };
     in

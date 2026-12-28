@@ -86,7 +86,7 @@ in
             run /usr/bin/xattr -d com.apple.FinderInfo "${config.home.homeDirectory}/Library" 2>/dev/null || true
 
             # ===== Security Settings =====
-            run /usr/bin/defaults write com.apple.LaunchServices LSQuarantine -bool false
+            run /usr/bin/defaults write com.apple.LaunchServices LSQuarantine -bool true
 
             # ===== Restart UI =====
             run /usr/bin/killall Dock || true
@@ -134,6 +134,9 @@ in
           '';
         };
       };
+
+      # For a download you trust that macOS refuses to open.
+      programs.zsh.shellAliases.unquarantine = "/usr/bin/xattr -dr com.apple.quarantine";
 
       xdg.enable = true;
     };

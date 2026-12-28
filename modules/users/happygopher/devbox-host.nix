@@ -35,6 +35,7 @@
         cli-eza
         cli-fzf
         cli-jq
+        cli-moor
         cli-zoxide
         cli-zsh
       ];

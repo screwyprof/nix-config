@@ -20,14 +20,6 @@
 
       programs.zsh = {
         initContent = lib.mkAfter ''
-          function nix-rebuild() {
-            if [[ "$(uname)" == "Darwin" ]]; then
-              sudo --preserve-env darwin-rebuild switch --flake ".#$1"
-            else
-              nixos-rebuild switch --flake ".#$1"
-            fi
-          }
-
           function dev() {
             local shell="$1"
             shift
@@ -57,7 +49,8 @@
         // (
           if pkgs.stdenv.hostPlatform.isDarwin then
             {
-              nix-rebuild-host = "nix-rebuild macbook";
+              # `--sudo` builds as you and activates as root, without passing your environment on.
+              nix-rebuild-host = "darwin-rebuild switch --sudo --flake .#macbook";
             }
           else
             { }

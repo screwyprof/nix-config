@@ -14,11 +14,8 @@ in
       ...
     }:
     {
-      # Secrets management
-      imports = [
-        inputs.sops-nix.darwinModules.sops
-        inputs.nix-homebrew.darwinModules.nix-homebrew
-      ];
+      imports = [ inputs.nix-homebrew.darwinModules.nix-homebrew ];
+
       # Nixpkgs configuration
       nixpkgs.overlays = [ self.overlays.default ];
       nixpkgs.config.allowUnfree = true;
@@ -91,14 +88,14 @@ in
         };
       };
 
-      # Prune old system profile generations (nix.gc only handles user profiles)
+      # Keep three system generations, whatever their age. Runs just before nix.gc, so it can free the rest.
       launchd.daemons.nix-gc-system-profiles = {
         command = "/bin/sh -c '/nix/var/nix/profiles/system/sw/bin/nix-env --delete-generations +3 --profile /nix/var/nix/profiles/system'";
         serviceConfig = {
           RunAtLoad = false;
           StartCalendarInterval = [
             {
-              Weekday = 0;
+              Weekday = 6;
               Hour = 23;
               Minute = 55;
             }
