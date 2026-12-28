@@ -88,7 +88,9 @@ sudo mv /etc/zshrc  /etc/zshrc.before-nix-darwin
 # devbox comes from a private repo, so sign in to GitHub first. This opens a shell that has `gh`:
 nix --extra-experimental-features "nix-command flakes" shell nixpkgs#gh
 gh auth login --git-protocol ssh --skip-ssh-key
-export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='!gh auth git-credential'
+# The full path, because darwin-rebuild sets its own PATH.
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper
+export GIT_CONFIG_VALUE_0="!$(command -v gh) auth git-credential"
 
 # Bootstrap nix-darwin with this flake (the host is "macbook"). Not under `sudo`: root has no GitHub login.
 nix --extra-experimental-features "nix-command flakes" run nix-darwin -- switch --sudo --flake '.#macbook'
@@ -111,7 +113,7 @@ nix-rebuild-host      # darwin-rebuild switch --sudo --flake '.#macbook'
 # System management
 nix-rebuild-host      # Rebuild macbook
 nix-check             # Run flake checks + pre-commit hooks
-nix-update            # Update all flake inputs, dev/ too
+nix-update            # Update all flake inputs, dev/ too (devbox needs the GitHub login)
 nix-fmt               # Format Nix files
 nix-cleanup           # Garbage collect + optimize
 unquarantine <file>   # Let macOS open a download it blocks
