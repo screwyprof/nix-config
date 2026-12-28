@@ -124,7 +124,9 @@ in
 
         onActivation = {
           cleanup = "zap";
-          upgrade = true;
+          # brew drops the cached sudo login when it starts, so an upgrade that needs root asks for the password again.
+          # Most of these apps update themselves; `brew upgrade` does the rest.
+          upgrade = false;
         };
 
         caskArgs = {
