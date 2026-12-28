@@ -13,7 +13,7 @@
           dcp = "docker compose pull";
           dcps = "docker compose ps";
           dcu = "docker compose up -d";
-          dcd = "docker compose down --remove-orphans --volumes";
+          dcd = "docker compose down --remove-orphans";
           dcr = "docker compose restart";
           dclf = "docker compose logs -f";
           dlf = "docker logs -f";
