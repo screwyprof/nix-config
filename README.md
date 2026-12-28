@@ -85,8 +85,15 @@ nix-darwin needs to take over the shell rc files, so move the defaults aside fir
 sudo mv /etc/bashrc /etc/bashrc.before-nix-darwin
 sudo mv /etc/zshrc  /etc/zshrc.before-nix-darwin
 
-# Bootstrap nix-darwin with this flake (the host is "macbook"):
-sudo nix --extra-experimental-features "nix-command flakes" run nix-darwin -- switch --flake '.#macbook'
+# devbox comes from a private repo, so sign in to GitHub first. This opens a shell that has `gh`:
+nix --extra-experimental-features "nix-command flakes" shell nixpkgs#gh
+gh auth login --git-protocol ssh --skip-ssh-key
+# The full path, because darwin-rebuild sets its own PATH.
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper
+export GIT_CONFIG_VALUE_0="!$(command -v gh) auth git-credential"
+
+# Bootstrap nix-darwin with this flake (the host is "macbook"). Not under `sudo`: root has no GitHub login.
+nix --extra-experimental-features "nix-command flakes" run nix-darwin -- switch --sudo --flake '.#macbook'
 ```
 
 Every rebuild after that just uses the alias:
@@ -97,7 +104,6 @@ nix-rebuild-host      # darwin-rebuild switch --sudo --flake '.#macbook'
 
 ### Post-Install
 
-- **Nix cache ownership**: the `sudo` bootstrap leaves `~/.cache/nix` owned by root, so unprivileged `nix build`/`nix eval` fail with "attempt to write a readonly database". Fix once: `sudo chown -R $USER ~/.cache/nix`.
 - **Projects symlink**: the build creates `~/Projects → ~/Documents/Projects`. It starts working once that folder exists (and iCloud finishes syncing, if you sync Documents).
 - **Safari extensions**: enable **Noir** and **AdGuard for Safari** in Safari → Settings → Extensions. The build installs them from the App Store, but macOS requires toggling them on by hand.
 
@@ -107,10 +113,13 @@ nix-rebuild-host      # darwin-rebuild switch --sudo --flake '.#macbook'
 # System management
 nix-rebuild-host      # Rebuild macbook
 nix-check             # Run flake checks + pre-commit hooks
-nix-update            # Update all flake inputs, dev/ too
+nix-update            # Update all flake inputs, dev/ too (devbox needs the GitHub login)
 nix-fmt               # Format Nix files
 nix-cleanup           # Garbage collect + optimize
 unquarantine <file>   # Let macOS open a download it blocks
+
+# devbox: new version on the Mac, then on the VM
+nix flake update devbox && nix-rebuild-host && devbox vm apply
 
 # Development (via nix-devx)
 dev go                # Go dev shell

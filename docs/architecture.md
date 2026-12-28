@@ -73,7 +73,7 @@ Aggregator modules compose feature modules:
 { config, ... }: {
   flake.modules.homeManager.development = {
     imports = with config.flake.modules.homeManager; [
-      dev-git dev-nix dev-direnv dev-vscode dev-claude dev-lima
+      dev-git dev-nix dev-direnv dev-vscode dev-claude dev-lima dev-devbox-client
     ];
   };
 }
@@ -175,7 +175,7 @@ Isolated development shells via [nix-devx](https://github.com/screwyprof/nix-dev
 Development tools installed system-wide:
 - Git with delta diff viewer, GitHub CLI
 - direnv with nix-direnv for automatic environment activation
-- lima, which runs the devbox VM; Docker lives in devbox, not on the Mac
+- `devbox`, built from its private repo, and lima, which runs its VM; Docker lives in devbox, not on the Mac
 - Claude Code, VSCode with Nix IDE
 
 ## Homebrew Integration
