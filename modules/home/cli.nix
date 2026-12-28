@@ -7,7 +7,6 @@
       cli-moor
       cli-bat
       cli-fzf
-      cli-cheat
       cli-tldr
       cli-zoxide
       cli-secrets

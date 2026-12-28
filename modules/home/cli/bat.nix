@@ -20,7 +20,6 @@
         batdiff
         batgrep
         batman
-        prettybat
       ];
 
       programs.zsh = {

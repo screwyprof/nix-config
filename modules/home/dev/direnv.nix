@@ -6,10 +6,7 @@
         enable = true;
         enableZshIntegration = false; # will be handled by zim
         nix-direnv.enable = true;
-        config = {
-          load_dotenv = true;
-          watch_file = [ ".env" ];
-        };
+        config.global.load_dotenv = true;
       };
 
       # Load the directory's env BEFORE p10k's instant prompt (cli-zsh, mkBefore = 500): output here is allowed,
