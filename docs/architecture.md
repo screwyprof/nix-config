@@ -37,7 +37,7 @@ modules/
 │   ├── core/                  # Core feature modules
 │   ├── cli/                   # CLI tool modules
 │   ├── dev/                   # Development tool modules
-│   └── darwin/                # macOS-specific: brew, colima
+│   └── darwin/                # macOS-specific: brew
 ├── users/
 │   └── happygopher/
 │       └── darwin.nix         # Per-user config: macOS prefs, git identity, iTerm2, Terminal
@@ -74,7 +74,7 @@ Aggregator modules compose feature modules:
 { config, ... }: {
   flake.modules.homeManager.development = {
     imports = with config.flake.modules.homeManager; [
-      dev-git dev-nix dev-direnv dev-vscode dev-claude dev-containers
+      dev-git dev-nix dev-direnv dev-vscode dev-claude dev-lima
     ];
   };
 }
@@ -114,7 +114,7 @@ Hosts are declared using the `darwinHosts` option defined in `builder.nix`:
 
 The builder automatically wires up:
 - nix-darwin system configuration (system.nix + spotlight.nix)
-- home-manager with default modules (core, cli, development, darwin-brew, darwin-colima)
+- home-manager with default modules (core, cli, development, darwin-brew)
 - Per-user home-manager modules merged on top of defaults
 - sops-nix, nix-index-database, zimfw-nix, nix-themes integrations
 
@@ -176,7 +176,7 @@ Isolated development shells via [nix-devx](https://github.com/screwyprof/nix-dev
 Development tools installed system-wide:
 - Git with delta diff viewer, GitHub CLI
 - direnv with nix-direnv for automatic environment activation
-- Docker via colima (managed by launchd agent)
+- lima, which runs the devbox VM; Docker lives in devbox, not on the Mac
 - Claude Code, VSCode with Nix IDE
 
 ## Homebrew Integration

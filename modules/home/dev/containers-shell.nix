@@ -1,12 +1,9 @@
 # dev-containers-shell ASPECT — the docker/compose SHELL UX, and nothing else: aliases + two helper
 # functions. No packages, deliberately.
 #
-# Split out of `dev-containers` because the two halves have different suppliers. On a Mac the client
-# comes from `home.packages` (that module). Inside a devbox cage it comes from the cage's own container
-# capability, where `docker` is a wrapper over rootless podman plus a compose argv router — so a
-# home-manager `pkgs.docker` there would land earlier on PATH than the capability's shim and give the
-# occupant a Moby client with no daemon to reach. Same aliases, different provider; only the UX is
-# portable, so only the UX is shared.
+# In a devbox cage `docker` comes from the cage's own container capability, a wrapper over rootless podman
+# plus a compose argv router. A home-manager `pkgs.docker` would land earlier on PATH than that shim and
+# give the occupant a Moby client with no daemon to reach.
 {
   flake.modules.homeManager.dev-containers-shell =
     { lib, ... }:
