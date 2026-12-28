@@ -9,6 +9,7 @@
       dev-vscode
       dev-claude
       dev-lima
+      dev-devbox-client
     ];
   };
 }
