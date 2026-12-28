@@ -243,7 +243,6 @@ in
                 "debugAdapter" = "dlv-dap";
                 "showGlobalVariables" = true;
               };
-              "go.lintTool" = "golangci-lint";
               "go.testFlags" = [ "-v" ];
 
               # jetbrains go
@@ -252,12 +251,10 @@ in
 
               # Rust
               "[rust]" = {
-                "editor.defaultFormatter" = "rust-lang.rust-analyzer";
                 "editor.formatOnSave" = true;
                 "editor.inlayHints.enabled" = "onUnlessPressed";
               };
               "rust-analyzer.cargo.features" = "all";
-              "rust-analyzer.check.command" = "clippy";
               "rust-analyzer.hover.actions.references.enable" = true;
               "rust-analyzer.lens.references.adt.enable" = true;
               "rust-analyzer.lens.references.method.enable" = true;
