@@ -146,12 +146,12 @@ The long forms, and what to use the first time:
 
 ```bash
 # The node's own home (/home/happygopher.guest)
-nix build .#homeConfigurations.devbox-host.activationPackage && ./result/activate
+nix build '.#homeConfigurations.devbox-host.activationPackage' && ./result/activate
 
 # A cage's /home/dev — build on the node, activate INSIDE the cage.
 # Pass the STORE PATH, not ./result: a cage binds /nix/store but not this repo,
 # so a result symlink here is invisible in there.
-OUT=$(nix build --no-link --print-out-paths .#homeConfigurations.devbox-cage.activationPackage)
+OUT=$(nix build --no-link --print-out-paths '.#homeConfigurations.devbox-cage.activationPackage')
 sudo machinectl shell dev@<project> /run/current-system/sw/bin/bash -lc "$OUT/activate"
 ```
 
