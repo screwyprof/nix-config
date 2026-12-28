@@ -45,12 +45,10 @@
       } "touch $out";
 
       devShells.default = pkgs.mkShell {
-        inputsFrom = [ config.languages.nix.devShell ];
-        buildInputs = [
-          pkgs.pre-commit
-        ]
-        ++ config.pre-commit.settings.enabledPackages;
-        shellHook = config.pre-commit.installationScript;
+        inputsFrom = [
+          config.languages.nix.devShell
+          config.pre-commit.devShell
+        ];
       };
     };
 }
