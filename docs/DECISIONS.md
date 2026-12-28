@@ -406,5 +406,6 @@ long configs and aliases were still here.
 **Outcome:** Colima, the docker client and the docker aliases are gone from the Mac. `lima` stays, because it runs the
 devbox VM. Cages keep the docker aliases; their `docker` comes from devbox.
 
-**Future Me Notes:** Removing the config does not remove Colima's virtual machines. `colima delete` does, with the images
-and volumes in them, and needs the `colima` command: run it before the rebuild, or later through `nix run nixpkgs#colima`.
+**Future Me Notes:** Removing the config does not remove Colima's virtual machines. `colima delete --data -p <name>`
+does, with the images and volumes in them (without `--data` those can stay on disk). It needs the `colima` command: run it
+before the rebuild, or later through `nix run nixpkgs#colima`.
