@@ -32,7 +32,7 @@ modules/
 │       └── macbook.nix        # Host declaration
 ├── home/                      # Home-manager feature modules
 │   ├── core.nix               # Aggregator: fonts, gnu-utils, vim, fastfetch, safe-rm
-│   ├── cli.nix                # Aggregator: zsh, bat, fzf, cheat, tldr, zoxide, etc.
+│   ├── cli.nix                # Aggregator: zsh, bat, fzf, tldr, zoxide, etc.
 │   ├── development.nix        # Aggregator: git, nix, direnv, vscode, etc.
 │   ├── core/                  # Core feature modules
 │   ├── cli/                   # CLI tool modules
