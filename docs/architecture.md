@@ -73,7 +73,7 @@ Aggregator modules compose feature modules:
 { config, ... }: {
   flake.modules.homeManager.development = {
     imports = with config.flake.modules.homeManager; [
-      dev-git dev-nix dev-direnv dev-vscode dev-claude dev-lima dev-devbox-client
+      dev-git dev-nix dev-direnv dev-vscode dev-claude dev-lima
     ];
   };
 }
@@ -175,7 +175,7 @@ Isolated development shells via [nix-devx](https://github.com/screwyprof/nix-dev
 Development tools installed system-wide:
 - Git with delta diff viewer, GitHub CLI
 - direnv with nix-direnv for automatic environment activation
-- `devbox`, built from its private repo, and lima, which runs its VM; Docker lives in devbox, not on the Mac
+- lima, which runs the VM of `devbox`; `devbox` itself is installed with `nix profile`; Docker lives in devbox, not on the Mac
 - Claude Code, VSCode with Nix IDE
 
 ## Homebrew Integration
@@ -237,7 +237,7 @@ In this setup, home-manager runs as a **nix-darwin module** (via `home-manager.d
 **What does NOT exist in this setup:**
 - `~/.local/state/nix/profiles/home-manager` — no standalone HM profile with numbered generations
 - `/nix/var/nix/profiles/per-user/<username>` — no per-user profile directory (only `root` has one)
-- `~/.nix-profile` — not used because `useUserPackages = true`
+- `~/.nix-profile` — `use-xdg-base-directories` puts what `nix profile` installs in `~/.local/state/nix/profile` instead; only `devbox` is there
 
 ### Generations and Rollback
 
