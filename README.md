@@ -100,7 +100,7 @@ nix-rebuild-host      # darwin-rebuild switch --sudo --flake '.#macbook'
 - **devbox**: its repo is private, so sign in to GitHub, then install it in a new terminal. `devbox-update` updates it from then on:
   ```bash
   gh auth login --git-protocol ssh --skip-ssh-key
-  nix profile add 'git+https://github.com/screwyprof/devbox?ref=main#client'
+  nix profile add --refresh 'git+https://github.com/screwyprof/devbox?ref=main#client'
   ```
 - **Projects symlink**: the build creates `~/Projects → ~/Documents/Projects`. It starts working once that folder exists (and iCloud finishes syncing, if you sync Documents).
 - **Safari extensions**: enable **Noir** and **AdGuard for Safari** in Safari → Settings → Extensions. The build installs them from the App Store, but macOS requires toggling them on by hand.
