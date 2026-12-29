@@ -78,11 +78,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1798472676,
-        "narHash": "sha256-8ICfIFVjAn66KGe6ShwIg+qqHwwv892l/7AKIC8yypM=",
+        "lastModified": 1798567777,
+        "narHash": "sha256-hUGBVMF69dEbV2zrtALSpuf5YOLUrSvon+ZsjcDrBmg=",
         "ref": "main",
-        "rev": "1a8a46f74a26c8cd3ba2bced5e2ae0cea116b46d",
-        "revCount": 582,
+        "rev": "b4074af6d8f6b360515b1e4f4b76e05d795bd456",
+        "revCount": 595,
         "type": "git",
         "url": "https://github.com/screwyprof/devbox"
       },
