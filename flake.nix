@@ -18,14 +18,6 @@
         import-tree.follows = "import-tree";
       };
     };
-    # Private. `git+https` signs in the way git does (`gh`), where `github:` would need a token in nix.conf. Only the
-    # Mac's configuration uses it, so no other home has to be able to fetch it.
-    devbox = {
-      url = "git+https://github.com/screwyprof/devbox?ref=main";
-      # Only devbox's VM uses this one, a folder in its repo. When a project overrides its `operator` input with this
-      # flake, nix looks for that folder here and fails.
-      inputs.addons.follows = "";
-    };
     nix-colors.url = "github:misterio77/nix-colors";
     nix-index-database = {
       url = "github:nix-community/nix-index-database";

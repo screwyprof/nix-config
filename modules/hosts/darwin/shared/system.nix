@@ -25,6 +25,7 @@ in
       environment.profiles = lib.mkForce [
         "/run/current-system/sw"
         "/etc/profiles/per-user/$USER" # Home-manager user packages
+        "$HOME/.local/state/nix/profile" # `nix profile`: devbox, which updates without a system rebuild
       ];
 
       # System configuration
