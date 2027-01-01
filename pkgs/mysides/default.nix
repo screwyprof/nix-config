@@ -12,7 +12,7 @@ stdenv.mkDerivation {
   src = fetchFromGitHub {
     owner = "mosen";
     repo = "mysides";
-    rev = "master";
+    rev = "355d010b61c4ad36fcdd84b0f9e6ec530369bd1b";
     sha256 = "sha256-aAZOGeU8lvMPxBIHKbNNe5WVHvSfRpjgnqJ6qV4Jw00=";
   };
 

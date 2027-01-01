@@ -20,8 +20,6 @@ in
 
           YSU_MODE = "ALL"; # or "BESTMATCH"
           YSU_HARDCORE = "1";
-          YSU_MESSAGE_POSITION = "after";
-
         };
 
         packages = with pkgs; [
@@ -31,39 +29,21 @@ in
           htop
           ripgrep
           shellcheck
-          # ZIM modules - ensure they don't get GC'd
-          zsh-fast-syntax-highlighting
-          zsh-history-substring-search
-          zsh-autosuggestions
-          zsh-completions
-          alias-teacher
-          zsh-powerlevel10k
-          zim-plugins
         ];
       };
 
       programs.zsh = {
         enable = true;
         dotDir = "${config.xdg.configHome}/zsh";
-        #zprof.enable = true;
-
-        # these are handled by zim
-        autosuggestion.enable = false;
-        enableCompletion = false;
-        syntaxHighlighting.enable = false;
 
         defaultKeymap = "emacs";
 
         history = {
           size = 20000;
-          save = 20000;
           path = "${config.xdg.stateHome}/zsh/.zsh_history";
-          ignoreDups = true;
           ignoreAllDups = true;
-          ignoreSpace = true;
           expireDuplicatesFirst = true;
           extended = true;
-          share = true;
         };
 
         sessionVariables = {
@@ -75,6 +55,8 @@ in
           enable = true;
           zimDir = "$HOME/.config/zsh/.zim";
           zimConfig = "$HOME/.config/zsh/.zimrc";
+          # zimfw/environment sets SAVEHIST=10000, after home-manager's own line.
+          initAfterZim = "SAVEHIST=${toString config.programs.zsh.history.save}";
           zmodules = lib.mkMerge [
             # Early modules (environment, input, etc.)
             (lib.mkOrder 100 [
@@ -87,7 +69,6 @@ in
 
             # # Core functionality modules
             (lib.mkOrder 200 [
-              "${pkgs.zim-plugins}/share/zsh/plugins/zim-plugins --source direnv.zsh"
               #"zimfw/fzf"
               (zim "zimfw/git")
               #"zimfw/homebrew"
@@ -98,22 +79,14 @@ in
               "${pkgs.alias-teacher}/share/zsh/plugins/alias-teacher --source alias-teacher.plugin.zsh"
             ])
 
-            # # Theme (should be before completion and syntax highlighting)
-            # # (lib.mkOrder 400 [
-            # #   "${pkgs.zsh-powerlevel10k}/share/zsh-powerlevel10k --source powerlevel10k.zsh-theme"
-            # #   "${pkgs.zim-plugins}/share/zsh/plugins/zim-plugins --source p10k.zsh"
-            # # ])
-
             # Completion modules
             (lib.mkOrder 500 [
-              "${pkgs.zsh-completions}/share/zsh/site-functions --fpath src"
+              "${pkgs.zsh-completions}/share/zsh/site-functions --fpath ."
               "${pkgs.zim-plugins}/share/zsh/plugins/zim-plugins --source completion.zsh"
             ])
 
             # Syntax highlighting (must be last)
             (lib.mkOrder 900 [
-              #"${pkgs.zim-plugins}/share/zsh/plugins/zim-plugins --source zsh-syntax-highlighting-dracula.zsh"
-              #"${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting --source zsh-syntax-highlighting.zsh"]
               "${pkgs.zsh-fast-syntax-highlighting}/share/zsh/plugins/fast-syntax-highlighting --source fast-syntax-highlighting.plugin.zsh"
               "${pkgs.zsh-history-substring-search}/share/zsh-history-substring-search --source zsh-history-substring-search.zsh"
               "${pkgs.zsh-autosuggestions}/share/zsh-autosuggestions --source zsh-autosuggestions.zsh"

@@ -75,7 +75,6 @@ in
                     };
                     imports = [
                       inputs.sops-nix.homeManagerModules.sops
-                      inputs.nix-index-database.homeModules.nix-index
                       inputs.zimfw-nix.homeManagerModules.default
                       inputs.nix-themes.homeManagerModules.default
                     ]

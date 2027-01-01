@@ -14,17 +14,6 @@ test-verbose:
 	@echo "Running alias-teacher tests with verbose output..."
 	@nix-shell --run "bats -v test/alias-teacher.bats"
 
-# Run all test suites
-test-all: test test-integration
-
-test-integration:
-	@echo "Running integration tests..."
-	@if [ -f ./test/test_runner.zsh ]; then \
-		./test/test_runner.zsh; \
-	else \
-		echo "Integration tests not available"; \
-	fi
-
 # Test with nix build (includes check phase)
 nix-test:
 	nix build .#alias-teacher --check
@@ -52,7 +41,6 @@ help:
 	@echo "Available targets:"
 	@echo "  test         - Run basic tests"
 	@echo "  test-verbose - Run tests with verbose output"
-	@echo "  test-all     - Run all test suites"
 	@echo "  nix-test     - Test with nix build (includes check phase)"
 	@echo "  clean        - Clean test artifacts"
 	@echo "  install-local- Install plugin locally for testing"

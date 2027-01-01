@@ -10,7 +10,6 @@ in
   flake.modules.darwin.system =
     {
       lib,
-      pkgs,
       ...
     }:
     {
@@ -40,37 +39,29 @@ in
 
       # Nix configuration
       nix = {
-        package = pkgs.nix;
         settings = {
           experimental-features = [
             "nix-command"
             "flakes"
           ];
-          build-users-group = "nixbld";
           # Not the admin user: any program running as a trusted user can feed Nix fake packages. Add caches below.
           trusted-users = [ "root" ];
           download-buffer-size = 100000000;
           warn-dirty = false;
+          use-xdg-base-directories = true;
 
           # Performance optimizations
-          max-jobs = "auto";
           build-timeout = 3600;
           connect-timeout = 5;
 
           # Additional substitutes for faster builds
           substituters = [
-            "https://cache.nixos.org/"
             "https://nix-community.cachix.org"
           ];
           trusted-public-keys = [
-            "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
             "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
           ];
         };
-
-        extraOptions = ''
-          use-xdg-base-directories = true
-        '';
 
         gc = {
           automatic = true;
@@ -108,8 +99,9 @@ in
         mutableTaps = false;
         user = lib.mkDefault systemAdmin;
         taps = {
-          "homebrew/core" = inputs.homebrew-core;
-          "homebrew/cask" = inputs.homebrew-cask;
+          # These are directory names. brew ignores a tap without the `homebrew-`, and takes the newest from its API.
+          "homebrew/homebrew-core" = inputs.homebrew-core;
+          "homebrew/homebrew-cask" = inputs.homebrew-cask;
         };
       };
 
@@ -117,9 +109,11 @@ in
       homebrew = {
         enable = true;
 
-        global = {
-          autoUpdate = true;
-        };
+        # brew's own names for the two taps above. `zap` wants to untap what is missing here, apps included.
+        taps = [
+          "homebrew/core"
+          "homebrew/cask"
+        ];
 
         onActivation = {
           cleanup = "zap";

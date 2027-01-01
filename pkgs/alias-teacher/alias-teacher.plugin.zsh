@@ -47,10 +47,6 @@ export YSU_MESSAGE_POSITION="${YSU_MESSAGE_POSITION:-before}"
 # Usage: export YSU_IGNORED_ALIASES=(ls ll)
 typeset -ga YSU_IGNORED_ALIASES
 
-# YSU_MESSAGE_FORMAT: Custom message format (advanced)
-# Variables: %alias_type, %command, %alias
-# Usage: export YSU_MESSAGE_FORMAT="Found alias %alias for %command"
-
 if ! type "tput" > /dev/null; then
     printf "WARNING: tput command not found on your PATH.\n"
     printf "zsh-you-should-use will fallback to uncoloured messages\n"
@@ -63,9 +59,6 @@ else
     GREEN="$(tput setaf 2)"
     YELLOW="$(tput setaf 3)"
     BLUE="$(tput setaf 4)"
-    PURPLE="$(tput setaf 5)"
-    CYAN="$(tput setaf 6)"
-    WHITE="$(tput setaf 7)"
 fi
 
 function check_alias_usage() {
@@ -93,7 +86,7 @@ function check_alias_usage() {
         total=$limit
     fi
 
-    local entry
+    local entry line
     for line in ${histfile_lines[@]} ; do
         for entry in ${(@s/|/)line}; do
             # Remove leading whitespace
@@ -120,62 +113,20 @@ function check_alias_usage() {
     done | sort -rn -k1
 }
 
-# Writing to a buffer rather than directly to stdout/stderr allows us to decide
-# if we want to write the reminder message before or after a command has been executed
+# The line editor is still active when a command is checked, so the message waits for the preexec or precmd hook.
+# A blocked command reaches neither, and is flushed directly.
 function _write_ysu_buffer() {
     _YSU_BUFFER+="$@"
+}
 
-    # Maintain historical behaviour by default
-    local position="${YSU_MESSAGE_POSITION:-before}"
-    if [[ "$position" = "before" ]]; then
-        _flush_ysu_buffer
-    elif [[ "$position" != "after" ]]; then
-        (>&2 printf "${RED}${BOLD}Unknown value for YSU_MESSAGE_POSITION '$position'. ")
-        (>&2 printf "Expected value 'before' or 'after'${NONE}\n")
-        _flush_ysu_buffer
-    fi
+function _ysu_preexec() {
+    [[ "$YSU_MESSAGE_POSITION" = "after" ]] || _flush_ysu_buffer
 }
 
 function _flush_ysu_buffer() {
-    # It's important to pass $_YSU_BUFFER to printfs first argument
-    # because otherwise all escape codes will not printed correctly
-    (>&2 printf "$_YSU_BUFFER")
+    # Raw: the buffer holds the typed command, whose `%` and `\` are not ours to interpret.
+    [[ -n "$_YSU_BUFFER" ]] && print -rnu2 -- "$_YSU_BUFFER"
     _YSU_BUFFER=""
-}
-
-function ysu_message() {
-    local DEFAULT_MESSAGE_FORMAT="${BOLD}${CYAN}\
-Found existing %alias_type for ${BLUE}\"%command\"${CYAN}. \
-You should use: ${YELLOW}\"%alias\"${NONE}"
-
-    local alias_type_arg="${1}"
-    local command_arg="${2}"
-    local alias_arg="${3}"
-
-    # Escape arguments which will be interpreted by printf incorrectly
-    # unfortunately there does not seem to be a nice way to put this into
-    # a function because returning the values requires to be done by printf/echo!!
-    command_arg="${command_arg//\%/%%}"
-    command_arg="${command_arg//\\/\\\\}"
-
-    local MESSAGE="${YSU_MESSAGE_FORMAT:-"$DEFAULT_MESSAGE_FORMAT"}"
-    MESSAGE="${MESSAGE//\%alias_type/$alias_type_arg}"
-    MESSAGE="${MESSAGE//\%command/$command_arg}"
-    MESSAGE="${MESSAGE//\%alias/$alias_arg}"
-
-    _write_ysu_buffer "$MESSAGE\n"
-}
-
-
-# Prevent command from running if hardcore mode enabled
-function _check_ysu_hardcore() {
-    local alias_name="$1"
-
-    local hardcore_lookup="${YSU_HARDCORE_ALIASES[(r)$alias_name]}"
-    if (( ${+YSU_HARDCORE} )) || [[ -n "$hardcore_lookup" && "$hardcore_lookup" == "$alias_name" ]]; then
-        _write_ysu_buffer "${BOLD}${RED}You Should Use hardcore mode enabled. Use your aliases!${NONE}\n"
-        kill -s INT $$
-    fi
 }
 
 # Helper function to check if typed command matches alias value
@@ -201,7 +152,7 @@ function _command_matches() {
     [[ "${typed_words[2]}" != "${value_words[2]}" ]] && return 1
 
     # Check if all typed words appear in alias value in order
-    local typed_idx=1
+    local i typed_idx=1
     for ((i=1; i<=${#value_words[@]}; i++)); do
         if [[ "${value_words[$i]}" = "${typed_words[$typed_idx]}" ]]; then
             ((typed_idx++))
@@ -210,15 +161,6 @@ function _command_matches() {
     done
 
     return 1
-}
-
-# Helper function to format commands for display (copy-paste friendly)
-function _quote_command() {
-    local command="$1"
-
-    # Don't quote at all - display as-is for easy copy-paste
-    # The complex commands will be displayed without extra quoting
-    echo "$command"
 }
 
 # Helper function to smartly truncate long commands at word boundaries
@@ -267,79 +209,6 @@ function _commands_are_related() {
 }
 
 
-function _check_git_aliases() {
-    local typed="$1"
-    local expanded="$2"
-
-    # sudo will use another user's profile and so aliases would not apply
-    if [[ "$typed" = "sudo "* ]]; then
-        return
-    fi
-
-    if [[ "$typed" = "git "* ]]; then
-        local found=false
-        git config --get-regexp "^alias\..+$" | sort | while read key value; do
-            key="${key#alias.}"
-
-            # if for some reason, read does not split correctly, we
-            # detect that and manually split the key and value
-            if [[ -z "$value" ]]; then
-                value="${key#* }"
-                key="${key%% *}"
-            fi
-
-            if [[ "$expanded" = "git $value" || "$expanded" = "git $value "* ]]; then
-                ysu_message "git alias" "$value" "git $key"
-                found=true
-            fi
-        done
-
-        if $found; then
-            _check_ysu_hardcore
-        fi
-    fi
-}
-
-
-function _check_global_aliases() {
-    local typed="$1"
-    local expanded="$2"
-
-    local found=false
-    local tokens
-    local key
-    local value
-    local entry
-
-    # sudo will use another user's profile and so aliases would not apply
-    if [[ "$typed" = "sudo "* ]]; then
-        return
-    fi
-
-    alias -g | sort | while IFS="=" read -r key value; do
-        key="${key## }"
-        key="${key%% }"
-        value="${(Q)value}"
-
-        # Skip ignored global aliases
-        if [[ ${YSU_IGNORED_GLOBAL_ALIASES[(r)$key]} == "$key" ]]; then
-            continue
-        fi
-
-        if [[ "$typed" = *" $value "* || \
-              "$typed" = *" $value" || \
-              "$typed" = "$value "* || \
-              "$typed" = "$value" ]]; then
-            ysu_message "global alias" "$value" "$key"
-            found=true
-        fi
-    done
-
-    if $found; then
-        _check_ysu_hardcore
-    fi
-}
-
 # Helper function to check if a boolean variable is true
 _is_true() {
     local var="$1"
@@ -356,15 +225,20 @@ _is_true() {
 function _handle_command_execution() {
     local cmd="$1"
     [[ -z "$cmd" ]] && return 0
+    # sudo runs the command as another user, whom these aliases do not reach.
+    [[ "$cmd" = "sudo "* ]] && return 0
 
-    _find_best_alias "$cmd" "$cmd"
+    _find_best_alias "$cmd"
     local best_match_alias="${_ALIAS_RESULT[best_match]}"
     [[ -z "$best_match_alias" ]] && return 0
 
-    _check_aliases "$cmd" "$cmd"
+    _check_aliases "$cmd"
+
+    # Blocked only for an alias that does the same thing. A looser match can do more, or something else.
+    [[ "${_ALIAS_RESULT[equivalent]}" = true ]] || return 0
 
     if _is_true "$YSU_HARDCORE" || [[ -n "${YSU_HARDCORE_ALIASES[(r)$best_match_alias]}" ]]; then
-        _write_ysu_buffer "${BOLD}${RED}Hardcore mode: Use your alias instead!${NONE}\n"
+        _write_ysu_buffer "${BOLD}${RED}Hardcore mode: Use your alias instead!${NONE}"$'\n'
         _flush_ysu_buffer
         return 1
     fi
@@ -381,22 +255,21 @@ alias_teacher_accept_line_wrapper() {
 # Find the best alias match for a given command
 function _find_best_alias() {
     local typed="$1"
-    local expanded="$2"
+    local key value
     typeset -gA _ALIAS_RESULT=()
     local -a exact_matches=()
-    local -a prefix_matches=()   # typed is prefix of alias (safer, shorter)
+    local -a prefix_matches=()   # alias plus the remaining arguments, as "<expansion length>:<alias>"
     local -a other_matches=()    # other semantic matches
 
     # Check regular aliases
-    for key value in ${(kv)aliases}; do
+    for key value in "${(@kv)aliases}"; do
         [[ ${YSU_IGNORED_ALIASES[(r)$key]} == "$key" ]] && continue
 
         # Exact match
         if [[ "$typed" = "$value" ]]; then
             exact_matches+=("$key")
-        # Prefix match (typed is prefix of alias) - safest fallback
         elif [[ "$typed" = "$value "* ]]; then
-            prefix_matches+=("$key")
+            prefix_matches+=("${#value}:$key")
         # Semantic matches
         elif _command_matches "$typed" "$value"; then
             other_matches+=("$key")
@@ -435,37 +308,32 @@ function _find_best_alias() {
             # Exact match
             if [[ "$typed" = "$git_command" ]]; then
                 exact_matches+=("$key")
-            # Prefix match (typed is prefix of git alias)
             elif [[ "$typed" = "$git_command "* ]]; then
-                prefix_matches+=("$key")
-            # Semantic git matches
-            else
-                other_matches+=("$key")
+                prefix_matches+=("${#git_command}:$key")
             fi
         done <<< "$git_aliases_output"
     fi
 
-    # Sort matches by length (shortest first) for safety
-    local -a sorted_prefix_matches=(${(o)prefix_matches})
+    # Longest expansion first: the most specific alias wins.
+    local -a sorted_prefix_matches=(${${(On)prefix_matches}#*:})
     local -a sorted_other_matches=(${(o)other_matches})
 
-    # Combine matches with priority: exact > prefix (shortest) > other (shortest)
+    # Combine matches with priority: exact > prefix > other
     local -a all_matches=()
     [[ ${#exact_matches[@]} -gt 0 ]] && all_matches+=($exact_matches)
     [[ ${#sorted_prefix_matches[@]} -gt 0 ]] && all_matches+=($sorted_prefix_matches)
     [[ ${#sorted_other_matches[@]} -gt 0 ]] && all_matches+=($sorted_other_matches)
 
     _ALIAS_RESULT[best_match]="${all_matches[1]}"
+    (( ${#exact_matches} + ${#prefix_matches} )) && _ALIAS_RESULT[equivalent]=true
     _ALIAS_RESULT[found_aliases]="${all_matches[@]}"
 }
 
 function _check_aliases() {
     local typed="$1"
-    expanded="$2"
+    local key formatted_line
 
-    [[ "$typed" = "sudo "* ]] && return
-
-    _find_best_alias "$typed" "$expanded"
+    _find_best_alias "$typed"
     local best_match="${_ALIAS_RESULT[best_match]}"
     [[ -z "$best_match" ]] && return
 
@@ -481,12 +349,14 @@ function _check_aliases() {
 
     # Show match section with appropriate header
     if [[ "$is_exact_match" = true ]]; then
-        _write_ysu_buffer "\n${BOLD}${GREEN}Alias found for ${BLUE}\"$typed\"${GREEN}:${NONE}\n"
+        _write_ysu_buffer $'\n'"${BOLD}${GREEN}Alias found for ${BLUE}\"$typed\"${GREEN}:${NONE}"$'\n'
+    elif [[ "${_ALIAS_RESULT[equivalent]}" = true ]]; then
+        _write_ysu_buffer $'\n'"${BOLD}${GREEN}Best match for ${BLUE}\"$typed\"${GREEN}:${NONE}"$'\n'
     else
-        _write_ysu_buffer "\n${BOLD}${GREEN}Best match for ${BLUE}\"$typed\"${GREEN}:${NONE}\n"
+        _write_ysu_buffer $'\n'"${BOLD}${GREEN}Similar to ${BLUE}\"$typed\"${GREEN}, but not the same:${NONE}"$'\n'
     fi
 
-    printf -v formatted_line "  ${YELLOW}%s${NONE} ${BLUE}→${NONE} %s\n" "$best_match" "$(_truncate_command "$(_quote_command "$best_match_value")")"
+    printf -v formatted_line "  ${YELLOW}%s${NONE} ${BLUE}→${NONE} %s\n" "$best_match" "$(_truncate_command "$best_match_value")"
     _write_ysu_buffer "$formatted_line"
 
     # Show related aliases if enabled
@@ -504,7 +374,7 @@ function _check_aliases() {
 
     [[ ${#related_aliases[@]} -eq 0 ]] && return
 
-    _write_ysu_buffer "${BLUE}Related aliases:${NONE}\n"
+    _write_ysu_buffer "${BLUE}Related aliases:${NONE}"$'\n'
     related_aliases=(${(i)related_aliases})
 
     local max_alias_length=0
@@ -514,9 +384,7 @@ function _check_aliases() {
 
     for key in ${related_aliases[@]}; do
         local alias_value="${aliases[$key]}"
-        local quoted_value="$(_quote_command "$alias_value")"
-        local truncated_value="$(_truncate_command "$quoted_value")"
-        truncated_value="${truncated_value//\%/%%}"
+        local truncated_value="$(_truncate_command "$alias_value")"
         printf -v formatted_line "  ${YELLOW}%-${max_alias_length}s${NONE} ${BLUE}→${NONE} %s\n" "$key" "$truncated_value"
         _write_ysu_buffer "$formatted_line"
     done
@@ -524,5 +392,7 @@ function _check_aliases() {
 
 # Initialize widget system
 autoload -Uz add-zsh-hook
+add-zsh-hook preexec _ysu_preexec
+add-zsh-hook precmd _flush_ysu_buffer
 zle -N alias_teacher_accept_line_wrapper
 bindkey '^M' alias_teacher_accept_line_wrapper

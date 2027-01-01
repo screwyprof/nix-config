@@ -32,6 +32,7 @@
         dev-git-https-remotes
         dev-nix
         core-vim
+        cli-bash-to-zsh
         cli-bat
         cli-eza
         cli-fzf
@@ -86,8 +87,8 @@
             # environment, not a login shell's.
             #
             # `nix-rebuild-cage` needs NEITHER guard, and not because its target is the cage's home —
-            # because the environment does not cross at all. Measured: `sudo` resets it and
-            # `machinectl shell` opens a fresh logind session, so a poisoned `NIX_CONFIG` arrives unset,
+            # because the environment does not cross at all: `sudo` resets it and
+            # `systemd-run` starts a fresh unit, so a poisoned `NIX_CONFIG` arrives unset,
             # with `USER=dev` and `HOME=/home/dev` from passwd.
             env -i \
               HOME="$HOME" \
@@ -122,28 +123,20 @@
             # nothing reaps it today. devbox screwyprof/devbox#355 adds `cage-home-` to the same reaper that
             # already handles `extensions-<slug>`, so a `devbox rm` stops leaving the generation pinned.
             # Renaming this prefix here silently orphans that reaper; renaming it there silently leaks.
-            sudo nix-store --realise --add-root "/nix/var/nix/gcroots/devbox/cage-home-$project" "$out" > /dev/null || return
+            #
+            # A failed activation usually leaves the dotfiles linked into the OLD home, so `cage-home-` moves only
+            # after a successful one. Until then `next-home-<slug>` holds the new home, as in devbox's own `up`.
+            local roots=/nix/var/nix/gcroots/devbox
+            sudo nix-store --realise --add-root "$roots/next-home-$project" "$out" > /dev/null || return
 
-            sudo machinectl shell "dev@$project" /run/current-system/sw/bin/bash -lc "$out/activate"
+            # Not `machinectl shell`: it returns 0 whatever the command did.
+            sudo systemd-run --machine="$project" --uid=dev --pipe --wait --quiet \
+              --setenv=PATH=/run/current-system/sw/bin:/run/wrappers/bin "$out/activate" || return
+
+            sudo nix-store --realise --add-root "$roots/cage-home-$project" "$out" > /dev/null || return
+            sudo rm -f "$roots/next-home-$project"
           }
         '';
-
-        # Login shell is bash here and in cages; home-manager supplies zsh in the user profile and
-        # bash execs it for INTERACTIVE shells only, so scripts and `ssh <host> <cmd>` are unaffected.
-        bash = {
-          enable = true;
-          # bash only springboards to zsh (initExtra below), so completion is never used — and the
-          # default sources it unguarded, which errors on nixpkgs' minimal bash.
-          enableCompletion = false;
-          initExtra = ''
-            # Not for `bash -ic <command>`, and not for a bash opened from zsh. SHLVL is 1 in a fresh
-            # session, whose parent can also be zsh (`devbox ssh` run from one).
-            if [[ $- == *i* && -z ''${BASH_EXECUTION_STRING-} ]] && command -v zsh > /dev/null &&
-              [[ $SHLVL == 1 || $(command cat "/proc/$PPID/comm" 2> /dev/null) != zsh ]]; then
-              exec zsh -l
-            fi
-          '';
-        };
 
         home-manager.enable = true;
       };

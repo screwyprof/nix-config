@@ -3,6 +3,9 @@
   flake.modules.homeManager.dev-nix =
     { pkgs, lib, ... }:
     {
+      # nix-index is useless without a database, and building one takes very long.
+      imports = [ inputs.nix-index-database.homeModules.nix-index ];
+
       home.packages = with pkgs; [
         cachix
         # For a .nix file opened outside a project's shell: VS Code's Nix settings name these two.
@@ -13,10 +16,7 @@
         flake-checker
       ];
 
-      programs.nix-index = {
-        enable = true;
-        enableZshIntegration = true;
-      };
+      programs.nix-index.enable = true;
 
       programs.zsh = {
         initContent = lib.mkAfter ''

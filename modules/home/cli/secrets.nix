@@ -2,7 +2,6 @@
   flake.modules.homeManager.cli-secrets =
     {
       config,
-      lib,
       pkgs,
       ...
     }:
@@ -15,7 +14,6 @@
       sops = {
         age.keyFile = "${config.xdg.configHome}/sops/age/keys.txt";
         defaultSopsFile = ../../../secrets/secrets.yaml;
-        environment.PATH = lib.mkForce "/usr/bin:/bin:/usr/sbin:/sbin";
       };
 
       home.sessionVariables = {

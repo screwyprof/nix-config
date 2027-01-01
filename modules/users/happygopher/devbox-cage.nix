@@ -5,11 +5,7 @@
   # Dotfiles, identity, the VS Code SERVER — and the project's extensions when it is handed some.
   #
   flake.modules.homeManager.devbox-cage =
-    {
-      pkgs,
-      lib,
-      ...
-    }:
+    { pkgs, ... }:
     {
       imports = with config.flake.modules.homeManager; [
         inputs.nix-devx.homeModules.editors-vscode
@@ -24,6 +20,7 @@
         # earlier on PATH with no daemon behind it.
         dev-containers-shell
         core-vim
+        cli-bash-to-zsh
         cli-bat
         cli-eza
         cli-fzf
@@ -40,24 +37,6 @@
         # The server for the Mac's VS Code, which would otherwise download ~635MB into this cage's home. devbox places it on
         # every cage `up`.
         file = inputs.nix-devx.lib.vscodeServerFiles pkgs;
-      };
-
-      # The cage's login shell is bash and stays that way — devbox's security floor carries no user
-      # preferences. So the preference lives here: zsh comes from the user profile and bash execs it for
-      # INTERACTIVE shells only, leaving the session rail and `--command` invocations alone.
-      programs.bash = {
-        enable = true;
-        # bash only springboards to zsh (initExtra below), so completion is never used — and the
-        # default sources it unguarded, which errors on nixpkgs' minimal bash.
-        enableCompletion = false;
-        initExtra = ''
-          # Not for `bash -ic <command>`, and not for a bash opened from zsh. SHLVL is 1 in a fresh
-          # session, whose parent can also be zsh (`devbox ssh` run from one).
-          if [[ $- == *i* && -z ''${BASH_EXECUTION_STRING-} ]] && command -v zsh > /dev/null &&
-            [[ $SHLVL == 1 || $(command cat "/proc/$PPID/comm" 2> /dev/null) != zsh ]]; then
-            exec zsh -l
-          fi
-        '';
       };
 
       programs.home-manager.enable = true;

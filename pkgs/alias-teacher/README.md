@@ -88,14 +88,11 @@ The plugin maintains full compatibility with YSU environment variables:
 # Show all matching aliases or just the best match
 export YSU_MODE="ALL"  # or "BESTMATCH" (default)
 
-# Block command execution if an alias exists
+# Block a command that an alias does exactly; a merely similar alias is only shown
 export YSU_HARDCORE="1"
 
 # Show messages before or after command execution
 export YSU_MESSAGE_POSITION="after"  # or "before" (default)
-
-# Customize the message format
-export YSU_MESSAGE_FORMAT="💡 Alias tip: %command → %alias"
 
 # Ignore specific aliases
 export YSU_IGNORED_ALIASES=("g" "ll")
@@ -105,9 +102,9 @@ export YSU_IGNORED_ALIASES=("g" "ll")
 
 ### Matching Algorithm
 
-1. **Build sorted list**: Aliases are sorted by their expanded form length (longest first)
-2. **Find matches**: Check which aliases match the typed command
-3. **Select best**: The longest matching expansion wins
+1. **Find matches**: an exact expansion, an expansion the command starts with, or one that is only similar
+2. **Select best**: exact first, then the longest expansion the command starts with
+3. **Block** (hardcore mode): only for those two; a similar alias may do more, such as `docker system prune --volumes`
 4. **Show discovery**: If only generic matches found, show related specific aliases
 
 ### Code Example

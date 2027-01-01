@@ -1,7 +1,7 @@
 #!/usr/bin/env zsh
 
 # Clean test shell command used across all tests
-TEST_SHELL="env -i TERM=xterm zsh -df -c"
+TEST_SHELL="env -i PATH=$PATH TERM=xterm zsh -df -c"
 
 # Common setup function for hardcore ALL mode testing
 # Baseline configuration: YSU_VERSION=2.0.0, YSU_SHOW_RECOMMENDED=1, YSU_HARDCORE=1, YSU_MESSAGE_POSITION=after
@@ -11,8 +11,6 @@ setup_hardcore_all_mode() {
     export YSU_SHOW_RECOMMENDED=1
     export YSU_HARDCORE=1
     export YSU_MESSAGE_POSITION="after"
-    # Override hardcore kill for testing
-    _enforce_harcore_mode() { _write_ysu_buffer "${BOLD}${RED}You Should Use hardcore mode enabled. Use your aliases!${NONE}\n"; }
 }
 
 # Setup common git aliases used across most tests

@@ -3,7 +3,7 @@
     { pkgs, lib, ... }:
     {
       home.activation.vimDirs = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        mkdir -p ~/.vim/{backup,swap,undo}
+        run mkdir -p ~/.vim/{backup,swap,undo}
       '';
 
       programs.vim = {

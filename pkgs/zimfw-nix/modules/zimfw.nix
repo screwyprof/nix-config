@@ -12,6 +12,14 @@ let
   completionsCacheDir = "${config.xdg.cacheHome}/zsh";
   completionDumpFile = "${completionsCacheDir}/zcompdump";
 
+  zimrc = concatStringsSep "\n" (
+    [ "zstyle ':zim' disable-version-check yes" ]
+    ++ map (mod: "zmodule ${renderZmodule mod}") cfg.zmodules
+  );
+
+  # init.zsh is rebuilt when the module list changes.
+  initStamp = builtins.hashString "sha256" zimrc;
+
   cachedInitScript =
     name: command:
     let
@@ -22,11 +30,12 @@ let
         (( ''${+commands[${bin}]} )) || return 1
         local -r target=''${ZIM_HOME}/modules/${name}/cached.zsh
         local -r bin_path=''${commands[${bin}]:A}
-        local -r path_file=''${target}.path
-        if [[ ! -s ''${target} || ! -f ''${path_file} || "$(< ''${path_file})" != ''${bin_path} ]]; then
+        local -r key="''${bin_path} "${lib.escapeShellArg (lib.escapeShellArgs (builtins.tail command))}
+        local -r key_file=''${target}.key
+        if [[ ! -s ''${target} || ! -f ''${key_file} || "$(< ''${key_file})" != "''${key}" ]]; then
           mkdir -p ''${target:h}
           ${lib.escapeShellArgs command} >! ''${target} || return 1
-          print -r -- ''${bin_path} >! ''${path_file}
+          print -r -- "''${key}" >! ''${key_file}
           zcompile -UR ''${target}
         fi
         source ''${target}
@@ -97,36 +106,6 @@ let
     }
   ];
 
-  # Define our own history search submodule
-  historySearchModule = types.submodule {
-    options = {
-      enable = mkOption {
-        type = types.bool;
-        default = false;
-        description = "Whether to enable history substring search in Zim";
-      };
-
-      searchUpKey = mkOption {
-        type = types.listOf types.str;
-        default = [ ];
-        example = [
-          "^[[A"
-          "^P"
-        ];
-        description = "Keys to bind to history-substring-search-up";
-      };
-
-      searchDownKey = mkOption {
-        type = types.listOf types.str;
-        default = [ ];
-        example = [
-          "^[[B"
-          "^N"
-        ];
-        description = "Keys to bind to history-substring-search-down";
-      };
-    };
-  };
 in
 {
   options.programs.zsh.zimfw = {
@@ -154,28 +133,6 @@ in
       '';
     };
 
-    degit = mkOption {
-      default = false;
-      type = types.bool;
-      description = "Use degit for faster module installation";
-    };
-
-    disableVersionCheck = mkOption {
-      default = true;
-      type = types.bool;
-      description = "Disable Zim's version check";
-    };
-
-    caseSensitive = mkOption {
-      default = false;
-      type = types.bool;
-      description = ''
-        Whether completions and globbing should be case sensitive.
-        Set via ':zim:completion' and ':zim:glob' styles.
-        Default is case insensitive.
-      '';
-    };
-
     zmodules = mkOption {
       default = [ ];
       type = types.listOf (types.either types.str zmoduleType);
@@ -185,22 +142,10 @@ in
       '';
     };
 
-    initBeforeZim = mkOption {
-      default = "";
-      type = types.lines;
-      description = "Shell commands to run before Zim initialization.";
-    };
-
     initAfterZim = mkOption {
       default = "";
       type = types.lines;
       description = "Shell commands to run after Zim initialization.";
-    };
-
-    historySearch = mkOption {
-      type = historySearchModule;
-      default = { };
-      description = "Zim's history substring search configuration";
     };
 
   };
@@ -211,64 +156,39 @@ in
     home = {
       packages = [ pkgs.zimfw ];
 
-      file.${zimConfigFile}.text = builtins.concatStringsSep "\n" (
-        lib.remove "" [
-          (optionalString cfg.degit "zstyle ':zim:zmodule' use 'degit'")
-          (optionalString cfg.disableVersionCheck "zstyle ':zim' disable-version-check yes")
-          (optionalString cfg.caseSensitive "zstyle ':zim:completion' case-sensitive yes")
-          (optionalString cfg.caseSensitive "zstyle ':zim:glob' case-sensitive yes")
-
-          # Enable double-dot expansion
-          "zstyle ':zim:input' double-dot-expand yes"
-
-          # Caching
-          "zstyle ':completion::complete:*' cache-path '${completionsCacheDir}'"
-          "zstyle ':zim:completion' dumpfile '${completionDumpFile}'"
-
-        ]
-        ++ (map (mod: "zmodule ${renderZmodule mod}") cfg.zmodules)
-      );
+      file.${zimConfigFile}.text = zimrc;
     };
 
     programs.zsh = {
       enableCompletion = mkForce false;
       historySubstringSearch.enable = mkForce false;
 
-      sessionVariables = mkMerge [
-        # Base Zim variables
-        {
-          ZIM_HOME = "$HOME/${zimHome}";
-          ZIM_CONFIG_FILE = "$HOME/${zimConfigFile}";
-        }
-
-        # History search variables (only when enabled)
-        (mkIf cfg.historySearch.enable {
-          HISTORY_SUBSTRING_SEARCH_ENSURE_UNIQUE = "1";
-          HISTORY_SUBSTRING_SEARCH_GLOBBING_FLAGS = "i";
-          HISTORY_SUBSTRING_SEARCH_PREFIXED = "1";
-        })
-      ];
+      sessionVariables = {
+        ZIM_HOME = "$HOME/${zimHome}";
+        ZIM_CONFIG_FILE = "$HOME/${zimConfigFile}";
+      };
 
       initContent = lib.mkAfter ''
-        # Pre-Zim initialization hook
-        ${cfg.initBeforeZim}
+        # Here, not in .zimrc: zimfw reads that file only when it rebuilds init.zsh, and modules read these in every shell.
+        zstyle ':zim:input' double-dot-expand yes
+        zstyle ':completion::complete:*' cache-path '${completionsCacheDir}'
+        zstyle ':zim:completion' dumpfile '${completionDumpFile}'
+
         # Download zimfw plugin manager if missing
         if [[ ! -e ''${ZIM_HOME}/zimfw.zsh ]]; then
           mkdir -p ''${ZIM_HOME}
           cp ${pkgs.zimfw}/zimfw.zsh ''${ZIM_HOME}/zimfw.zsh
         fi
 
-        # Rebuild zim init if .zimrc content has changed
         () {
-          local -r hash=$(sha256sum ''${ZIM_CONFIG_FILE} 2>/dev/null || echo "none")
-          local -r hash_file="''${ZIM_HOME}/.zimrc_hash"
-          if [[ ! -e ''${ZIM_HOME}/init.zsh || ! -e $hash_file || "$hash" != "$(< $hash_file)" ]]; then
-            # RECORD THE HASH ONLY ON SUCCESS. `zimfw init` returns non-zero when it cannot do the
+          local -r stamp_file="''${ZIM_HOME}/.nix_stamp"
+          if [[ ! -e ''${ZIM_HOME}/init.zsh || ! -e $stamp_file || "$(< $stamp_file)" != ${initStamp} ]]; then
+            # RECORD THE STAMP ONLY ON SUCCESS. `zimfw init` returns non-zero when it cannot do the
             # work — no write permission to $ZIM_HOME, or a module fetch that failed — and writing
-            # the hash regardless made that permanent: init.zsh exists, the hash matches, so every
+            # the stamp regardless made that permanent: init.zsh exists, the stamp matches, so every
             # later shell takes the fast path and the modules stay missing.
             if source ''${ZIM_HOME}/zimfw.zsh init -q; then
-              echo "$hash" > $hash_file
+              print -r -- ${initStamp} >| $stamp_file
             else
               print -u2 "zimfw: init did not complete; modules may be missing (retrying next shell)."
             fi
@@ -283,15 +203,6 @@ in
 
         # Post-Zim initialization hook
         ${cfg.initAfterZim}
-
-        ${lib.optionalString cfg.historySearch.enable ''
-          ${lib.concatMapStringsSep "\n" (upKey: ''
-            bindkey -r '${upKey}'
-            bindkey '${upKey}' history-substring-search-up'') cfg.historySearch.searchUpKey}
-          ${lib.concatMapStringsSep "\n" (downKey: ''
-            bindkey -r '${downKey}'
-            bindkey '${downKey}' history-substring-search-down'') cfg.historySearch.searchDownKey}
-        ''}
       '';
     };
   };

@@ -6,7 +6,6 @@
       core-gnu-utils
       core-vim
       core-fastfetch
-      core-safe-rm
       core-rsync
     ];
   };

@@ -409,3 +409,20 @@ devbox VM. Cages keep the docker aliases; their `docker` comes from devbox.
 **Future Me Notes:** Removing the config does not remove Colima's virtual machines. `colima delete --data -p <name>`
 does, with the images and volumes in them (without `--data` those can stay on disk). It needs the `colima` command: run it
 before the rebuild, or later through `nix run nixpkgs#colima`.
+
+---
+
+## 017: What a full review of this repo changed
+
+**What sparked this:** A review of every file, not of a change.
+
+**Outcome:** Things that looked configured but were not:
+
+- The Homebrew taps were not pinned. Without `homebrew-` in the name, brew ignored them and used its online API.
+- zstyles in `.zimrc` applied in the first shell only. They are in `.zshrc` now.
+- `alias-teacher` refused commands that no alias equals, such as `docker system prune` for an alias that also deletes
+  volumes. Hardcore mode now blocks only what an alias does exactly.
+- The theme switcher had one theme. It is gone, with gruvbox and `nix-colors`.
+
+**Future Me Notes:** brew now installs what `flake.lock` has. `nix flake update homebrew-core homebrew-cask` and a rebuild
+come before `brew upgrade`, which may otherwise "upgrade" an app that updated itself back to the locked version.

@@ -30,7 +30,7 @@ modules/
 │       │   └── system.nix     # All darwin system config (nix, homebrew, etc.)
 │       └── macbook.nix        # Host declaration
 ├── home/                      # Home-manager feature modules
-│   ├── core.nix               # Aggregator: fonts, gnu-utils, vim, fastfetch, safe-rm
+│   ├── core.nix               # Aggregator: fonts, gnu-utils, vim, fastfetch
 │   ├── cli.nix                # Aggregator: zsh, bat, fzf, tldr, zoxide, etc.
 │   ├── development.nix        # Aggregator: git, nix, direnv, vscode, etc.
 │   ├── core/                  # Core feature modules
@@ -43,14 +43,14 @@ modules/
 │       ├── devbox-host.nix    # The devbox node's login home
 │       └── devbox-cage.nix    # The home a devbox cage gets
 dev/                           # Dev partition (separate flake.lock)
-├── flake.nix                  # Dev-only inputs: pre-commit-hooks, treefmt-nix, nix-filter
+├── flake.nix                  # Dev-only inputs: pre-commit-hooks, treefmt-nix
 └── flake-module.nix           # Devshell + treefmt + pre-commit config
 pkgs/                          # Custom packages + local flakes
 ├── alias-teacher/             # ZSH alias teaching plugin
 ├── mysides/                   # macOS Finder sidebar management
 ├── zim-plugins/               # Custom ZIM plugins
 ├── zimfw-nix/                 # Local flake: ZIM framework HM module
-└── nix-themes/                # Local flake: Terminal theming (Dracula/Gruvbox)
+└── nix-themes/                # Local flake: Terminal theming (Dracula)
 ```
 
 ### How Modules Work
@@ -115,7 +115,7 @@ The builder automatically wires up:
 - nix-darwin system configuration (system.nix)
 - home-manager with default modules (core, cli, development, darwin-brew)
 - Per-user home-manager modules merged on top of defaults
-- sops-nix, nix-index-database, zimfw-nix, nix-themes integrations
+- sops-nix, zimfw-nix, nix-themes integrations
 
 ### Users
 
@@ -125,7 +125,7 @@ Users are `attrsOf (listOf deferredModule)` — keys are usernames, values are l
 
 Dev tooling (devshell, treefmt, pre-commit) lives in a separate **flake-parts partition** with its own `flake.lock`. This means `nix eval .#darwinConfigurations.macbook` never fetches dev-only inputs.
 
-- `dev/flake.nix` — declares dev-only inputs (pre-commit-hooks, treefmt-nix, nix-filter)
+- `dev/flake.nix` — declares dev-only inputs (pre-commit-hooks, treefmt-nix)
 - `dev/flake-module.nix` — turns on nix-devx's `languages-nix` (tools, formatter, pre-commit hooks) and adds the devShell
 - `modules/flake/partitions.nix` — routes `devShells`, `checks`, `formatter` to the dev partition
 
@@ -141,11 +141,8 @@ Custom packages are exposed as `flake.overlays.default` (defined in `modules/fla
 
 Centralized theme management via the `nix-themes` local flake (`pkgs/nix-themes/`):
 
-- **Schemes** — Color definitions (base24-dracula, base16 via nix-colors)
-- **Presets** — Map schemes to per-program theme configs
-- **Programs** — ZSH (Powerlevel10k + ANSI), bat, iTerm2
-
-Changing the active preset propagates colors across all integrated programs.
+- **Scheme** — the Dracula palette, in the `colorScheme` option
+- **Programs** — ZSH (Powerlevel10k + ANSI), bat, iTerm2, which read it
 
 ## CLI Tools Philosophy
 
@@ -167,7 +164,7 @@ These are integrated with:
 ## Development Environments
 
 Isolated development shells via [nix-devx](https://github.com/screwyprof/nix-devx):
-- **go**, **rust**, **nix**, **claude**, **claude-unrestricted** — Ad-hoc shells from nix-devx
+- **go**, **rust**, **nix**, **claude** — Ad-hoc shells from nix-devx
 - Entered via `dev <name>` shell function (wraps `nix develop` with nix-devx)
 - Uses the nix-devx pinned in `flake.lock`; set `NIX_DEVX` to a local clone to override
 - In practice, per-project `flake.nix` + `direnv` is used more often
@@ -189,15 +186,15 @@ GUI apps managed declaratively via `nix-homebrew` with immutable taps (pinned as
 
 - **alias-teacher** — Enhanced ZSH plugin that finds most specific alias matches and shows related aliases for discovery
 - **mysides** — macOS Finder sidebar management tool (Objective-C, arm64)
-- **zim-plugins** — Custom ZIM framework plugins (enhanced-paste, p10k config)
+- **zim-plugins** — Custom ZIM framework plugins (completion)
 - **zimfw-nix** — Local flake providing ZIM framework as a home-manager module
-- **nix-themes** — Local flake for centralized terminal theming (Dracula/Gruvbox)
+- **nix-themes** — Local flake for centralized terminal theming (Dracula)
 
 ## Key Design Decisions
 
 - **No specialArgs/extraSpecialArgs** — All inputs resolve through flake-parts closures
-- **GNU utils prepended to PATH** — Explicit PATH ordering in zsh.nix guarantees GNU tools shadow macOS BSD equivalents
-- **fzf integration disabled in HM** — Keybindings sourced manually after zim init for correct fzf-tab ordering
+- **GNU utils prepended to PATH** — Explicit PATH ordering in gnu-utils.nix guarantees GNU tools shadow macOS BSD equivalents
+- **fzf integration disabled in HM** — Keybindings come from a zim module, for correct fzf-tab ordering
 - **Immutable Homebrew taps** — Managed as flake inputs for reproducibility
 - **XDG compliance** — All configurations use XDG base directories
 - **TouchID for sudo** — Configured via nix-darwin PAM
