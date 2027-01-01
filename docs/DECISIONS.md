@@ -395,6 +395,7 @@ from the same locked `nix-devx`, so they match without a check. `vscode-pin`, th
 **Future Me Notes:** `nix flake update nix-devx` is now what upgrades VS Code. If it is more than one
 VS Code release ahead, homes no longer get the server for the Mac's current one. Go through the commits in between, each
 with the full upgrade order: `nix flake lock --override-input nix-devx github:screwyprof/nix-devx/<commit>`.
+`nix-upgrade` installs on the Mac first, so it leaves `nix-devx` alone when that has a new VS Code, and prints this order.
 
 ---
 
@@ -424,5 +425,5 @@ before the rebuild, or later through `nix run nixpkgs#colima`.
   volumes. Hardcore mode now blocks only what an alias does exactly.
 - The theme switcher had one theme. It is gone, with gruvbox and `nix-colors`.
 
-**Future Me Notes:** brew now installs what `flake.lock` has. `nix flake update homebrew-core homebrew-cask` and a rebuild
-come before `brew upgrade`, which may otherwise "upgrade" an app that updated itself back to the locked version.
+**Future Me Notes:** brew now installs what `flake.lock` has, and `nix-upgrade` updates that with the rest. Apps that update
+themselves are never moved back to the locked version. Only AnyDesk cannot do that, so it waits for `brew upgrade`.
