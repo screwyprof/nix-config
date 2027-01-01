@@ -160,3 +160,79 @@ source test/test_helper.zsh
     # G should be the best match since no alias exactly matches "git diff --cached"
     echo "$output" | grep -A1 "Best match for.*git diff --cached" | grep -q "G.*git" || { echo "❌ G should be best match since no exact git diff --cached alias exists"; exit 1; }
 }
+
+@test "the alias with the longest expansion wins when the command has extra arguments" {
+    run $TEST_SHELL '
+        source test/test_helper.zsh
+        setup_hardcore_all_mode
+        alias G="git" GwS="git status"
+        _check_aliases "git status --short" && _flush_ysu_buffer
+    '
+    echo "$output" | grep -A1 "Best match for" | grep -q "GwS.*git status"
+}
+
+@test "hardcore mode blocks a command that starts with an alias" {
+    run $TEST_SHELL '
+        source test/test_helper.zsh
+        setup_hardcore_all_mode
+        alias G="git"
+        _handle_command_execution "git log" || echo "blocked"
+    '
+    [[ "${lines[-1]}" = "blocked" ]]
+}
+
+@test "hardcore mode only shows an alias that does more than the command" {
+    run $TEST_SHELL '
+        source test/test_helper.zsh
+        setup_hardcore_all_mode
+        alias dra="docker system prune --volumes"
+        _handle_command_execution "docker system prune" && _flush_ysu_buffer && echo "runs"
+    '
+    echo "$output" | grep -q "Similar to.*docker system prune"
+    echo "$output" | grep -q "dra.*--volumes"
+    [[ "${lines[-1]}" = "runs" ]]
+}
+
+@test "hardcore mode lets sudo commands through" {
+    run $TEST_SHELL '
+        source test/test_helper.zsh
+        setup_hardcore_all_mode
+        alias cleanup="sudo -H nix-collect-garbage"
+        _handle_command_execution "sudo -H nix-collect-garbage" && echo "runs"
+    '
+    [[ "$output" = "runs" ]]
+}
+
+@test "a percent sign in the command is printed as typed" {
+    run $TEST_SHELL '
+        source test/test_helper.zsh
+        setup_hardcore_all_mode
+        alias G="git"
+        _handle_command_execution "git log --pretty=format:%H%n" || echo "blocked"
+    '
+    echo "$output" | grep -qF "git log --pretty=format:%H%n"
+    echo "$output" | grep -q "Hardcore mode"
+}
+
+@test "the shell keeps its own variables" {
+    run $TEST_SHELL '
+        source test/test_helper.zsh
+        setup_hardcore_all_mode
+        alias G="git" Gws="git status --short"
+        key=k value=v expanded=e formatted_line=f i=n
+        _handle_command_execution "git status"
+        echo "$key $value $expanded $formatted_line $i"
+    '
+    [[ "${lines[-1]}" = "k v e f n" ]]
+}
+
+@test "a hint is printed before the next prompt" {
+    run $TEST_SHELL '
+        source test/test_helper.zsh
+        setup_hardcore_all_mode
+        alias dra="docker system prune --volumes"
+        _handle_command_execution "docker system prune"
+        for hook in $precmd_functions; do $hook; done
+    '
+    echo "$output" | grep -q "dra.*--volumes"
+}

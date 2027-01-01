@@ -1,4 +1,9 @@
-{ lib, stdenv }:
+{
+  lib,
+  stdenv,
+  bats,
+  zsh,
+}:
 
 stdenv.mkDerivation rec {
   pname = "alias-teacher";
@@ -7,6 +12,15 @@ stdenv.mkDerivation rec {
   src = ./.;
 
   dontBuild = true;
+
+  doCheck = true;
+  nativeCheckInputs = [
+    bats
+    zsh
+  ];
+  checkPhase = ''
+    bats test/alias-teacher.bats
+  '';
 
   installPhase = ''
     mkdir -p $out/share/zsh/plugins/alias-teacher
