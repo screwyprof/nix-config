@@ -21,6 +21,10 @@ case "$NIX_CONFIG" in
     *"extra-access-tokens = github.com=secret") echo "nix $* (logged in)" ;;
     *) echo "nix $*" ;;
 esac >> "$CALLS"
+if [ "$1 $2" = "develop --command" ]; then
+    shift 2
+    DEV_SHELL=yes exec "$@"
+fi
 case "$*" in
     "$FAIL"*) exit 1 ;;
     *vscode.package.version) grep -q broken flake.lock && exit 1; grep -o 'code [0-9]' flake.lock || echo code 1 ;;
@@ -100,7 +104,16 @@ nix eval --raw .#homeConfigurations.devbox-host.activationPackage.drvPath
 nix build --no-link --print-out-paths .#darwinConfigurations.macbook.system
 nix store diff-closures $HOME/system $HOME/new-system
 darwin-rebuild switch --sudo --flake .#macbook
+nix develop --command git commit --quiet --message chore: update the locks -- flake.lock dev/flake.lock
 CALLS
+}
+
+@test "it commits where the commit hook finds its tools" {
+    printf '#!/bin/sh\n[ "$DEV_SHELL" = yes ]\n' > .git/hooks/pre-commit
+    chmod +x .git/hooks/pre-commit
+    upgrade $'y\ny'
+    [[ $status -eq 0 ]]
+    [[ "$(git -C ../upstream show main:flake.lock)" = new ]]
 }
 
 @test "it also works without a GitHub login" {

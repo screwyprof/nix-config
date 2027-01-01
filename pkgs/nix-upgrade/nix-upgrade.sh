@@ -101,7 +101,8 @@ trap - EXIT
 by_hand="The new system stays installed. Commit and push ${locks[*]} on main yourself"
 # You may have worked in this checkout since the first question.
 { on_main && all_pushed; } || stop "main is not as it was. $by_hand"
-git commit --quiet --message "chore: update the locks" -- "${locks[@]}" || stop "the commit failed. $by_hand"
+# The commit hook needs the dev shell's tools: the cleanup of the store deletes the ones it was installed with.
+nix develop --command git commit --quiet --message "chore: update the locks" -- "${locks[@]}" || stop "the commit failed. $by_hand"
 git push --quiet origin main || stop "the push failed. The new system stays installed. Run: git push origin main"
 echo "Pushed. For the node, when it suits you:"
 echo "  (cd ~ && devbox vm apply --operator-flake github:screwyprof/nix-config/$(git rev-parse HEAD))"
