@@ -18,6 +18,4 @@ in
     };
   };
 
-  # Add p10kConfig to packages to create GC dependency
-  home.packages = [ p10kConfig ];
 }

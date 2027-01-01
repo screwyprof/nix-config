@@ -18,7 +18,6 @@
         import-tree.follows = "import-tree";
       };
     };
-    nix-colors.url = "github:misterio77/nix-colors";
     nix-index-database = {
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -53,7 +52,6 @@
     nix-themes = {
       url = "path:./pkgs/nix-themes";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.nix-colors.follows = "nix-colors";
     };
   };
 
