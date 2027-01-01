@@ -17,8 +17,8 @@ let
     ++ map (mod: "zmodule ${renderZmodule mod}") cfg.zmodules
   );
 
-  # init.zsh is rebuilt when the module list changes.
-  initStamp = builtins.hashString "sha256" zimrc;
+  # init.zsh is rebuilt when the module list or zimfw itself changes.
+  initStamp = builtins.hashString "sha256" "${pkgs.zimfw} ${zimrc}";
 
   cachedInitScript =
     name: command:
@@ -174,20 +174,15 @@ in
         zstyle ':completion::complete:*' cache-path '${completionsCacheDir}'
         zstyle ':zim:completion' dumpfile '${completionDumpFile}'
 
-        # Download zimfw plugin manager if missing
-        if [[ ! -e ''${ZIM_HOME}/zimfw.zsh ]]; then
-          mkdir -p ''${ZIM_HOME}
-          cp ${pkgs.zimfw}/zimfw.zsh ''${ZIM_HOME}/zimfw.zsh
-        fi
-
         () {
           local -r stamp_file="''${ZIM_HOME}/.nix_stamp"
           if [[ ! -e ''${ZIM_HOME}/init.zsh || ! -e $stamp_file || "$(< $stamp_file)" != ${initStamp} ]]; then
+            mkdir -p ''${ZIM_HOME}
             # RECORD THE STAMP ONLY ON SUCCESS. `zimfw init` returns non-zero when it cannot do the
             # work — no write permission to $ZIM_HOME, or a module fetch that failed — and writing
             # the stamp regardless made that permanent: init.zsh exists, the stamp matches, so every
             # later shell takes the fast path and the modules stay missing.
-            if source ''${ZIM_HOME}/zimfw.zsh init -q; then
+            if source ${pkgs.zimfw}/zimfw.zsh init -q; then
               print -r -- ${initStamp} >| $stamp_file
             else
               print -u2 "zimfw: init did not complete; modules may be missing (retrying next shell)."
