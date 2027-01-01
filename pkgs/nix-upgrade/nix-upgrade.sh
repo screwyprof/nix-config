@@ -1,5 +1,6 @@
 # Updates the locks, tries them on this Mac, and pushes them once you say they work. Anything else undoes it all.
 locks=(flake.lock dev/flake.lock)
+log=$HOME/nix-upgrade.log
 profile=${NIX_UPGRADE_PROFILE:-/nix/var/nix/profiles/system}
 
 ask() {
@@ -31,8 +32,8 @@ vscode_note() {
 
 A new VS Code is out, so nix-devx stays as it is, Claude included. VS Code goes to this Mac last, or the projects
 would download its server. If you skipped a VS Code release, read docs/DECISIONS.md, 015, first. Otherwise, from here:
-  nix flake update nix-devx && git commit -m "chore: update nix-devx" flake.lock && git push
-  sha=$(git rev-parse HEAD); (cd ~ && devbox vm apply --operator-flake "github:screwyprof/nix-config/$sha")
+  nix flake update nix-devx && git commit -m "chore: update nix-devx" flake.lock && git push &&
+    sha=$(git rev-parse HEAD) && (cd ~ && devbox vm apply --operator-flake "github:screwyprof/nix-config/$sha")
   devbox down <project> && devbox up <project>    # each one you open in VS Code
   nix-rebuild-host
 NOTE
@@ -53,13 +54,13 @@ undo() {
   # Neither a failing step, a second Ctrl-C nor a closed terminal may stop this halfway.
   set +e
   trap "" INT HUP TERM PIPE
-  # With the terminal gone, the first message of the activation would fail and end it.
-  echo "Putting the old locks back." 2> /dev/null || exec > "$HOME/nix-upgrade.log" 2>&1
+  echo "Putting the old locks back."
   git restore -- "${locks[@]}" || echo "That failed. Run: git restore ${locks[*]}" >&2
   # A failed switch may already have changed the profile.
   if [[ $(readlink "$profile") != "$old" ]]; then
-    echo "Going back to the previous system."
-    "${go_back[@]}" || echo "That failed. Run: ${go_back[*]}" >&2
+    echo "Going back to the previous system. Its messages go to $log"
+    # Not to the terminal: once that is gone, the first message of the activation would fail and end it.
+    "${go_back[@]}" > "$log" 2>&1 || echo "That failed, see $log. Run: ${go_back[*]}" >&2
   fi
 }
 trap undo EXIT
@@ -102,5 +103,5 @@ by_hand="The new system stays installed. Commit and push ${locks[*]} on main you
 git commit --quiet --message "chore: update the locks" -- "${locks[@]}" || stop "the commit failed. $by_hand"
 git push --quiet origin main || stop "the push failed. The new system stays installed. Run: git push origin main"
 echo "Pushed. For the node, when it suits you:"
-echo "  cd ~ && devbox vm apply --operator-flake github:screwyprof/nix-config/$(git rev-parse HEAD)"
+echo "  (cd ~ && devbox vm apply --operator-flake github:screwyprof/nix-config/$(git rev-parse HEAD))"
 vscode_note

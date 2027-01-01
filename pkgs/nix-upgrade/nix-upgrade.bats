@@ -35,6 +35,9 @@ case "$1" in
     --switch-generation) eval "$ON_UNDO"; [ "$FAIL" != undo ] && ln -sfn "system-$2-link" system ;;
 esac
 SH
+    for name in devbox nix-rebuild-host; do
+        printf '#!/bin/sh\necho "%s $* in $PWD" >> "$CALLS"\n' "$name" > "bin/$name"
+    done
     chmod +x bin/*
 
     git init --quiet --bare upstream
@@ -49,6 +52,13 @@ SH
 
 upgrade() {
     run bash "$NIX_UPGRADE" <<< "$1"
+}
+
+# Runs the commands it printed, as they are, one after another.
+follow_printed_commands() {
+    : > "$CALLS"
+    sed -n 's/<project>/one/g; /^  /p' <<< "$output" > ../printed
+    source ../printed
 }
 
 system() {
@@ -68,7 +78,6 @@ assert_undone() {
     [[ $status -eq 0 ]]
     [[ "$(system)" = new-system ]]
     [[ "$(git -C ../upstream show main:flake.lock main:dev/flake.lock)" = $'new\nnew' ]]
-    [[ "${lines[-1]}" = *"nix-config/$(git -C ../upstream rev-parse main)" ]]
     diff - "$CALLS" <<CALLS
 nix eval --raw .#darwinConfigurations.macbook.config.home-manager.users.happygopher.programs.vscode.package.version
 nix flake update
@@ -106,7 +115,7 @@ CALLS
 @test "a closed terminal at 'does it work' undoes everything" {
     mkfifo ../answers
     # Like the real activation, which ends when it cannot print.
-    ON_UNDO='echo progress || exit 1' bash "$NIX_UPGRADE" < ../answers >&- 2>&- 3>&- &
+    ON_UNDO='echo progress && echo problem >&2 || exit 1' bash "$NIX_UPGRADE" < ../answers >&- 2>&- 3>&- &
     exec 9> ../answers
     echo y >&9
     for _ in {1..100}; do
@@ -119,7 +128,7 @@ CALLS
     status=0
     wait $! || status=$?
     assert_undone
-    grep -qx progress ../nix-upgrade.log
+    [[ "$(cat ../nix-upgrade.log)" = $'progress\nproblem' ]]
 }
 
 @test "Ctrl-C or a closed terminal does not stop the undoing" {
@@ -130,7 +139,8 @@ CALLS
 }
 
 @test "the undoing goes on when what reads the output is gone" {
-    { status=0; bash "$NIX_UPGRADE" <<< $'y\nn' || status=$?; echo "$status" > ../status; } | true
+    export ON_UNDO='echo progress && echo problem >&2 || exit 1'
+    { status=0; bash "$NIX_UPGRADE" <<< $'y\nn' 2>&1 || status=$?; echo "$status" > ../status; } | true
     status=$(cat ../status)
     assert_undone
 }
@@ -241,7 +251,30 @@ with_inputs() {
     [[ $status -eq 0 && "$(system)" = new-system ]]
     grep -qx 'nix flake update nixpkgs sops-nix' "$CALLS"
     [[ "$(git -C ../upstream show main:flake.lock main:dev/flake.lock)" = $'rest\nnew' ]]
-    [[ "$output" = *"Pushed."*"A new VS Code is out"*"nix flake update nix-devx"*"vm apply"*"devbox up"*"nix-rebuild-host" ]]
+    [[ "$output" = *"Pushed."*"A new VS Code is out"* ]]
+
+    first=$(git -C ../upstream rev-parse main)
+    export WITHOUT_VSCODE='code 2'
+    follow_printed_commands
+    second=$(git -C ../upstream rev-parse main)
+    [[ "$first" != "$second" && "$(git show "$second:flake.lock")" = 'code 2' ]]
+    diff - "$CALLS" <<CALLS
+devbox vm apply --operator-flake github:screwyprof/nix-config/$first in $HOME
+nix flake update nix-devx
+devbox vm apply --operator-flake github:screwyprof/nix-config/$second in $HOME
+devbox down one in $HOME/repo
+devbox up one in $HOME/repo
+nix-rebuild-host  in $HOME/repo
+CALLS
+}
+
+@test "the node does not get the old VS Code when the commit for the new one fails" {
+    with_inputs
+    NEWEST='code 2' WITHOUT_VSCODE=rest upgrade $'y\ny'
+    printf '#!/bin/sh\nexit 1\n' > .git/hooks/pre-commit
+    chmod +x .git/hooks/pre-commit
+    follow_printed_commands || true
+    [[ "$(grep -c 'vm apply' "$CALLS")" = 1 ]]
 }
 
 @test "a new VS Code is also announced when there is nothing else" {
