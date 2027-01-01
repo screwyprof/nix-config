@@ -31,7 +31,7 @@ SH
 echo "darwin-rebuild $*" >> "$CALLS"
 cd "$HOME" || exit
 case "$1" in
-    switch) ln -s new-system system-3-link; ln -sfn system-3-link system; [ "$FAIL" != switch ] && eval "$ON_SWITCH" ;;
+    switch) ln -sfn new-system system-3-link; ln -sfn system-3-link system; [ "$FAIL" != switch ] && eval "$ON_SWITCH" ;;
     --switch-generation) eval "$ON_UNDO"; [ "$FAIL" != undo ] && ln -sfn "system-$2-link" system ;;
 esac
 SH
@@ -105,7 +105,8 @@ CALLS
 
 @test "a closed terminal at 'does it work' undoes everything" {
     mkfifo ../answers
-    bash "$NIX_UPGRADE" < ../answers >&- 2>&- 3>&- &
+    # Like the real activation, which ends when it cannot print.
+    ON_UNDO='echo progress || exit 1' bash "$NIX_UPGRADE" < ../answers >&- 2>&- 3>&- &
     exec 9> ../answers
     echo y >&9
     for _ in {1..100}; do
@@ -118,17 +119,38 @@ CALLS
     status=0
     wait $! || status=$?
     assert_undone
+    grep -qx progress ../nix-upgrade.log
 }
 
-@test "Ctrl-C does not stop the undoing" {
-    ON_UNDO='kill -INT $$' upgrade $'y\nn'
+@test "Ctrl-C or a closed terminal does not stop the undoing" {
+    for signal in INT HUP TERM; do
+        ON_UNDO="kill -$signal \$\$" upgrade $'y\nn'
+        assert_undone || { echo "stopped by $signal"; return 1; }
+    done
+}
+
+@test "the undoing goes on when what reads the output is gone" {
+    { status=0; bash "$NIX_UPGRADE" <<< $'y\nn' || status=$?; echo "$status" > ../status; } | true
+    status=$(cat ../status)
     assert_undone
+}
+
+@test "it does not start without knowing where to go back to" {
+    ln -sfn old-system ../system
+    upgrade $'y\ny'
+    [[ $status -ne 0 && "$output" = *"cannot tell which system generation"* ]]
+    [[ ! -e "$CALLS" ]]
 }
 
 @test "locks that cannot be put back do not keep the new system" {
     ON_SWITCH='touch repo/.git/index.lock' upgrade $'y\nn'
     [[ $status -ne 0 && "$(system)" = old-system ]]
     [[ "$output" = *"Run: git restore flake.lock dev/flake.lock"* ]]
+}
+
+@test "a failure that cannot be reported does not stop the undoing" {
+    ON_SWITCH='touch repo/.git/index.lock' bash "$NIX_UPGRADE" <<< $'y\nn' 2>&- || true
+    [[ "$(system)" = old-system ]]
 }
 
 @test "a system that cannot be put back is reported with the command for it" {

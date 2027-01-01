@@ -52,8 +52,9 @@ go_back=(darwin-rebuild --switch-generation "${BASH_REMATCH[1]}" --sudo)
 undo() {
   # Neither a failing step, a second Ctrl-C nor a closed terminal may stop this halfway.
   set +e
-  trap "" INT HUP TERM
-  echo "Putting the old locks back."
+  trap "" INT HUP TERM PIPE
+  # With the terminal gone, the first message of the activation would fail and end it.
+  echo "Putting the old locks back." 2> /dev/null || exec > "$HOME/nix-upgrade.log" 2>&1
   git restore -- "${locks[@]}" || echo "That failed. Run: git restore ${locks[*]}" >&2
   # A failed switch may already have changed the profile.
   if [[ $(readlink "$profile") != "$old" ]]; then
