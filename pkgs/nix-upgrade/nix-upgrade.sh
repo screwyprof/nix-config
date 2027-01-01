@@ -13,21 +13,35 @@ stop() {
   exit 1
 }
 
+on_main() {
+  [[ $(git branch --show-current) == main ]]
+}
+
+all_pushed() {
+  [[ $(git rev-parse HEAD) == $(git rev-parse '@{upstream}') ]]
+}
+
 cd "$(git rev-parse --show-toplevel)"
-[[ $(git branch --show-current) == main ]] || stop "switch to main first"
+on_main || stop "switch to main first"
 [[ -z $(git status --porcelain --untracked-files=no) ]] || stop "commit or stash your changes first"
 git pull --ff-only --quiet
-[[ $(git rev-parse HEAD) == $(git rev-parse '@{upstream}') ]] || stop "push your commits first"
+all_pushed || stop "push your commits first"
 
-old=$(readlink -f "$profile")
+old=$(readlink "$profile") # system-<generation>-link
+[[ $old =~ ^system-([0-9]+)-link$ ]] || stop "cannot tell which system generation is in use: $profile is $old"
+# Not `--rollback`: that is the generation before, which may be an upgrade you refused.
+go_back=(darwin-rebuild --switch-generation "${BASH_REMATCH[1]}" --sudo)
 
 undo() {
+  # Neither a failing step, a second Ctrl-C nor a closed terminal may stop this halfway.
+  set +e
+  trap "" INT HUP TERM
   echo "Putting the old locks back."
-  git restore -- "${locks[@]}"
+  git restore -- "${locks[@]}" || echo "That failed. Run: git restore ${locks[*]}" >&2
   # A failed switch may already have changed the profile.
-  if [[ $(readlink -f "$profile") != "$old" ]]; then
+  if [[ $(readlink "$profile") != "$old" ]]; then
     echo "Going back to the previous system."
-    darwin-rebuild --rollback --sudo
+    "${go_back[@]}" || echo "That failed. Run: ${go_back[*]}" >&2
   fi
 }
 trap undo EXIT
@@ -47,18 +61,16 @@ for home in devbox-cage devbox-host; do
 done
 new=$(nix build --no-link --print-out-paths '.#darwinConfigurations.macbook.system')
 
-if [[ $new == "$old" ]]; then
-  echo "Nothing changes on this Mac."
-  ask "Commit and push the new locks?" || exit 1
-else
-  nix store diff-closures "$old" "$new"
-  ask "Install this?" || exit 1
-  darwin-rebuild switch --sudo --flake '.#macbook'
-  ask "Look around in a new terminal. Does it work? 'y' commits and pushes the locks" || exit 1
-fi
+nix store diff-closures "$profile" "$new"
+ask "Install this?" || exit 1
+darwin-rebuild switch --sudo --flake '.#macbook'
+ask "Look around in a new terminal. Does it work? 'y' commits and pushes the locks" || exit 1
 trap - EXIT
 
-git commit --quiet --message "chore: update the locks" -- "${locks[@]}"
-git push --quiet origin main
+by_hand="The new system stays installed. Commit and push ${locks[*]} on main yourself"
+# You may have worked in this checkout since the first question.
+{ on_main && all_pushed; } || stop "main is not as it was. $by_hand"
+git commit --quiet --message "chore: update the locks" -- "${locks[@]}" || stop "the commit failed. $by_hand"
+git push --quiet origin main || stop "the push failed. The new system stays installed. Run: git push origin main"
 echo "Pushed. For the node, when it suits you:"
 echo "  cd ~ && devbox vm apply --operator-flake github:screwyprof/nix-config/$(git rev-parse HEAD)"

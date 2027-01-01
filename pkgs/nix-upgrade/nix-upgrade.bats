@@ -3,14 +3,17 @@
 
 setup() {
     cd "$BATS_TEST_TMPDIR"
-    export HOME=$PWD CALLS=$PWD/calls NIX_UPGRADE_PROFILE=$PWD/profile NEW=$PWD/new-system
+    export HOME=$PWD CALLS=$PWD/calls NIX_UPGRADE_PROFILE=$PWD/system FAIL=nothing ON_SWITCH=: ON_UNDO=:
     export GIT_CONFIG_NOSYSTEM=1 PATH=$PWD/bin:$PATH
     git config --global user.name test
     git config --global user.email test@localhost
     git config --global init.defaultBranch main
 
-    mkdir bin old-system new-system
-    ln -s "$PWD/old-system" profile
+    # Generation 1 is an upgrade that was refused, 2 is in use.
+    mkdir bin refused-system old-system new-system
+    ln -s refused-system system-1-link
+    ln -s old-system system-2-link
+    ln -s system-2-link system
     cat > bin/nix <<'SH'
 #!/bin/sh
 echo "nix $*" >> "$CALLS"
@@ -18,19 +21,19 @@ case "$*" in
     "$FAIL"*) exit 1 ;;
     "flake update") echo new > flake.lock ;;
     "flake update --flake ./dev") echo new > dev/flake.lock ;;
-    build*) echo "$NEW" ;;
+    build*) echo "$HOME/new-system" ;;
 esac
 SH
     cat > bin/darwin-rebuild <<'SH'
 #!/bin/sh
 echo "darwin-rebuild $*" >> "$CALLS"
+cd "$HOME" || exit
 case "$1" in
-    switch) ln -sfn "$NEW" "$NIX_UPGRADE_PROFILE"; [ "$FAIL" != switch ] ;;
-    --rollback) ln -sfn "$HOME/old-system" "$NIX_UPGRADE_PROFILE" ;;
+    switch) ln -s new-system system-3-link; ln -sfn system-3-link system; [ "$FAIL" != switch ] && eval "$ON_SWITCH" ;;
+    --switch-generation) eval "$ON_UNDO"; [ "$FAIL" != undo ] && ln -sfn "system-$2-link" system ;;
 esac
 SH
     chmod +x bin/*
-    export FAIL=nothing
 
     git init --quiet --bare upstream
     git clone --quiet upstream repo 2> /dev/null
@@ -46,55 +49,133 @@ upgrade() {
     run bash "$NIX_UPGRADE" <<< "$1"
 }
 
+system() {
+    readlink "$HOME/$(readlink "$HOME/system")"
+}
+
 assert_undone() {
     [[ $status -ne 0 ]]
     [[ "$(cat flake.lock dev/flake.lock)" = $'old\nold' ]]
     [[ -z "$(git status --porcelain)" ]]
     [[ "$(git -C ../upstream log --format=%s main)" = first ]]
-    [[ "$(readlink ../profile)" = "$HOME/old-system" ]]
+    [[ "$(system)" = old-system ]]
 }
 
-@test "two times yes installs the new system and pushes both locks" {
+@test "two times yes checks, installs and pushes both locks" {
     upgrade $'y\ny'
     [[ $status -eq 0 ]]
-    [[ "$(readlink ../profile)" = "$NEW" ]]
+    [[ "$(system)" = new-system ]]
     [[ "$(git -C ../upstream show main:flake.lock main:dev/flake.lock)" = $'new\nnew' ]]
     [[ "${lines[-1]}" = *"nix-config/$(git -C ../upstream rev-parse main)" ]]
+    diff - "$CALLS" <<CALLS
+nix flake update
+nix flake update --flake ./dev
+nix flake check
+nix eval --raw .#homeConfigurations.devbox-cage.activationPackage.drvPath
+nix eval --raw .#homeConfigurations.devbox-host.activationPackage.drvPath
+nix build --no-link --print-out-paths .#darwinConfigurations.macbook.system
+nix store diff-closures $HOME/system $HOME/new-system
+darwin-rebuild switch --sudo --flake .#macbook
+CALLS
 }
 
-@test "no to installing undoes the locks and installs nothing" {
-    upgrade n
-    assert_undone
+@test "no, or just Enter, to installing undoes the locks and installs nothing" {
+    for answer in n ''; do
+        upgrade "$answer"
+        assert_undone || { echo "not undone after '$answer'"; return 1; }
+    done
     ! grep -q darwin-rebuild "$CALLS"
 }
 
-@test "no to 'does it work' goes back to the old system" {
+@test "no to 'does it work' goes back to the system in use before, not to an older one" {
     upgrade $'y\nn'
     assert_undone
-    grep -qx 'darwin-rebuild --rollback --sudo' "$CALLS"
 }
 
 @test "a failure at any step undoes everything" {
-    for FAIL in "flake update --flake" "flake check" eval build switch; do
-        : > "$CALLS"
+    for FAIL in "flake update --flake" "flake check" eval build "store diff" switch; do
         upgrade $'y\ny'
         assert_undone || { echo "not undone after: $FAIL"; return 1; }
     done
 }
 
-@test "a system that stays the same is not installed, the locks are still pushed" {
-    NEW=$HOME/old-system upgrade y
-    [[ $status -eq 0 ]]
-    ! grep -q darwin-rebuild "$CALLS"
-    [[ "$(git -C ../upstream show main:flake.lock)" = new ]]
+@test "a closed terminal at 'does it work' undoes everything" {
+    mkfifo ../answers
+    bash "$NIX_UPGRADE" < ../answers >&- 2>&- 3>&- &
+    exec 9> ../answers
+    echo y >&9
+    for _ in {1..100}; do
+        [[ "$(system)" != new-system ]] || break
+        sleep 0.1
+    done
+    [[ "$(system)" = new-system ]]
+    sleep 0.5
+    kill -HUP $!
+    status=0
+    wait $! || status=$?
+    assert_undone
 }
 
-@test "a failed push keeps the system and the commit" {
+@test "Ctrl-C does not stop the undoing" {
+    ON_UNDO='kill -INT $$' upgrade $'y\nn'
+    assert_undone
+}
+
+@test "locks that cannot be put back do not keep the new system" {
+    ON_SWITCH='touch repo/.git/index.lock' upgrade $'y\nn'
+    [[ $status -ne 0 && "$(system)" = old-system ]]
+    [[ "$output" = *"Run: git restore flake.lock dev/flake.lock"* ]]
+}
+
+@test "a system that cannot be put back is reported with the command for it" {
+    FAIL=undo upgrade $'y\nn'
+    [[ $status -ne 0 && "$(cat flake.lock)" = old ]]
+    [[ "$output" = *"Run: darwin-rebuild --switch-generation 2 --sudo"* ]]
+}
+
+@test "after yes, a failed commit keeps the system and says what to do" {
+    printf '#!/bin/sh\nexit 1\n' > .git/hooks/pre-commit
+    chmod +x .git/hooks/pre-commit
+    upgrade $'y\ny'
+    [[ $status -ne 0 && "$(system)" = new-system && "$(cat flake.lock)" = new ]]
+    [[ "$output" = *"Commit and push flake.lock dev/flake.lock on main yourself"* ]]
+}
+
+@test "after yes, a failed push keeps the commit and says what to do" {
     git remote set-url --push origin "$HOME/nowhere"
     upgrade $'y\ny'
-    [[ $status -ne 0 ]]
-    [[ "$(readlink ../profile)" = "$NEW" ]]
-    [[ "$(git show HEAD:flake.lock)" = new ]]
+    [[ $status -ne 0 && "$(system)" = new-system && "$(git show HEAD:flake.lock)" = new ]]
+    [[ "$output" = *"Run: git push origin main"* ]]
+}
+
+@test "work done in the checkout during the questions is not pushed" {
+    ON_SWITCH='cd repo && git commit --quiet --allow-empty -m mine' upgrade $'y\ny'
+    [[ $status -ne 0 && "$output" = *"main is not as it was"* ]]
+    [[ "$(git -C ../upstream log --format=%s main)" = first ]]
+}
+
+@test "a file edited during the questions is not committed" {
+    echo text > notes
+    git add notes
+    git commit --quiet -m notes
+    git push --quiet origin main
+    ON_SWITCH='echo mine > repo/notes' upgrade $'y\ny'
+    [[ $status -eq 0 && "$(git status --porcelain)" = " M notes" ]]
+}
+
+@test "a branch switched to during the questions gets no commit" {
+    ON_SWITCH='cd repo && git switch --quiet --track -c other' upgrade $'y\ny'
+    [[ $status -ne 0 && "$output" = *"main is not as it was"* ]]
+    [[ "$(git log --format=%s)" = first ]]
+}
+
+@test "it starts from the newest main" {
+    git clone --quiet ../upstream ../other
+    git -C ../other commit --quiet --allow-empty -m second
+    git -C ../other push --quiet origin main
+    upgrade $'y\ny'
+    [[ $status -eq 0 ]]
+    [[ "$(git -C ../upstream log --format=%s main)" = $'chore: update the locks\nsecond\nfirst' ]]
 }
 
 @test "it touches nothing outside a clean, pushed main" {
