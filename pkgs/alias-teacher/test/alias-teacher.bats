@@ -262,3 +262,15 @@ run_accepted() {
     plain="$(sed "s/$esc[[(][0-9;]*[A-Za-z]//g" <<< "$output")"
     [[ "$plain" = $'\nAlias found for "git status":\n  GwS → git status\nHardcore mode: Use your alias instead!' ]]
 }
+
+@test "the colour codes are what tput prints" {
+    for term in xterm-256color xterm screen-256color tmux-256color linux vt100 dumb nosuchterm; do
+        run env -i PATH="$PATH" TERM=$term zsh -df -c '
+            source alias-teacher.plugin.zsh
+            expected=("$(tput sgr0)" "$(tput bold)")
+            for i in 1 2 3 4; do expected+=("$(tput setaf $i)"); done 2> /dev/null
+            [[ "${(j:|:)expected}" = "$NONE|$BOLD|$RED|$GREEN|$YELLOW|$BLUE" ]]
+        ' 2> /dev/null
+        [[ $status -eq 0 ]] || { echo "differs on $term"; return 1; }
+    done
+}
