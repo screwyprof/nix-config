@@ -6,14 +6,17 @@
       # nix-index is useless without a database, and building one takes very long.
       imports = [ inputs.nix-index-database.homeModules.nix-index ];
 
-      home.packages = with pkgs; [
-        cachix
-        # For a .nix file opened outside a project's shell: VS Code's Nix settings name these two.
-        nixd
-        nixfmt
-        nix-prefetch-git
-        flake-checker
-      ];
+      home.packages =
+        with pkgs;
+        [
+          cachix
+          # For a .nix file opened outside a project's shell: VS Code's Nix settings name these two.
+          nixd
+          nixfmt
+          nix-prefetch-git
+          flake-checker
+        ]
+        ++ lib.optional stdenv.hostPlatform.isDarwin nix-upgrade;
 
       programs.nix-index.enable = true;
 

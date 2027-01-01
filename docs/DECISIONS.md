@@ -424,5 +424,5 @@ before the rebuild, or later through `nix run nixpkgs#colima`.
   volumes. Hardcore mode now blocks only what an alias does exactly.
 - The theme switcher had one theme. It is gone, with gruvbox and `nix-colors`.
 
-**Future Me Notes:** brew now installs what `flake.lock` has. `nix flake update homebrew-core homebrew-cask` and a rebuild
-come before `brew upgrade`, which may otherwise "upgrade" an app that updated itself back to the locked version.
+**Future Me Notes:** brew now installs what `flake.lock` has, and `nix-upgrade` updates that with the rest. Apps that update
+themselves are never moved back to the locked version. Only AnyDesk cannot do that, so it waits for `brew upgrade`.

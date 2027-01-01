@@ -238,6 +238,8 @@ function _handle_command_execution() {
 
     if _is_true "$YSU_HARDCORE" || [[ -n "${YSU_HARDCORE_ALIASES[(r)$best_match_alias]}" ]]; then
         _write_ysu_buffer "${BOLD}${RED}Hardcore mode: Use your alias instead!${NONE}"$'\n'
+        # The line editor then draws the prompt again below the message, not over its last line.
+        zle && zle -I
         _flush_ysu_buffer
         return 1
     fi
@@ -248,7 +250,7 @@ function _handle_command_execution() {
 # Create widget wrapper
 alias_teacher_accept_line_wrapper() {
     _handle_command_execution "$BUFFER"
-    [[ $? -eq 0 ]] && zle .accept-line || { BUFFER=""; zle redisplay; }
+    [[ $? -eq 0 ]] && zle .accept-line || BUFFER=""
 }
 
 # Find the best alias match for a given command

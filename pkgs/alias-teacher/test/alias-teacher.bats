@@ -277,3 +277,23 @@ run_accepted() {
         [[ -z "$output" ]] || { echo "loading prints on $term: $output"; return 1; }
     done
 }
+
+@test "the prompt does not cover the last line of a blocked command" {
+    cat > "$BATS_TEST_TMPDIR/.zshrc" <<'RC'
+source test/test_helper.zsh
+setup_hardcore_all_mode
+alias GwS="git status"
+PS1=$'two lines\nready> '
+RC
+    run timeout 20 $TEST_SHELL '
+        zmodload zsh/zpty
+        zpty shell "ZDOTDIR='"$BATS_TEST_TMPDIR"' TERM=xterm zsh -di"
+        zpty -r shell seen "*ready> "
+        zpty -w -n shell "git status"$'\''\r'\''
+        zpty -r shell seen "*alias instead!*ready> "
+        print -r -- "$seen"
+    '
+    local cursor_up=$'\e[A'
+    [[ "$output" = *"alias instead!"*"ready> "* ]]
+    [[ "${output##*alias instead!}" != *"$cursor_up"* ]]
+}

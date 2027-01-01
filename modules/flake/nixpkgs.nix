@@ -12,6 +12,7 @@ in
       final: prev:
       lib.optionalAttrs prev.stdenv.hostPlatform.isDarwin {
         mysides = final.callPackage ../../pkgs/mysides { };
+        nix-upgrade = final.callPackage ../../pkgs/nix-upgrade { };
       }
     )
   ];
@@ -29,7 +30,7 @@ in
         inherit (pkgs) alias-teacher;
       }
       // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
-        inherit (pkgs) mysides;
+        inherit (pkgs) mysides nix-upgrade;
       };
     };
 }
