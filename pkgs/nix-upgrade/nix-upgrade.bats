@@ -43,7 +43,6 @@ SH
 #!/bin/sh
 case "$*" in
     "auth token --hostname github.com") [ "$FAIL" != login ] && echo secret ;;
-    "auth status --hostname github.com") [ -z "$EXPIRED" ] ;;
     *) exit 1 ;;
 esac
 SH
@@ -115,11 +114,9 @@ CALLS
     [[ "$(cat ../nix-config)" = $'cores = 1\nextra-access-tokens = github.com=secret' ]]
 }
 
-@test "an update that fails says so when GitHub refuses the login" {
-    FAIL='flake update' EXPIRED=yes run nix-flake-update
-    [[ $status -eq 1 && "$output" = *"Run: gh auth login"* ]]
+@test "an update that fails with the login says what to do if GitHub refused it" {
     FAIL='flake update' run nix-flake-update
-    [[ $status -eq 1 && -z "$output" ]]
+    [[ $status -eq 1 && "$output" = *"run: gh auth login"* ]]
 }
 
 @test "no, or just Enter, to installing undoes the locks and installs nothing" {

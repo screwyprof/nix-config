@@ -11,8 +11,7 @@ writeShellApplication {
     NIX_CONFIG="''${NIX_CONFIG:-}
     extra-access-tokens = github.com=$token" nix flake update "$@" || {
       status=$?
-      gh auth status --hostname github.com > /dev/null 2>&1 ||
-        echo "GitHub refuses your login. Run: gh auth login" >&2
+      echo "If GitHub said 'Bad credentials', run: gh auth login" >&2
       exit "$status"
     }
   '';
