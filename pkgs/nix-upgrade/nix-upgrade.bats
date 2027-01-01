@@ -16,6 +16,7 @@ setup() {
     ln -s system-2-link system
     cat > bin/nix <<'SH'
 #!/bin/sh
+echo "$NIX_CONFIG" > "$HOME/nix-config"
 case "$NIX_CONFIG" in
     *"extra-access-tokens = github.com=secret") echo "nix $* (logged in)" ;;
     *) echo "nix $*" ;;
@@ -38,8 +39,14 @@ case "$1" in
     --switch-generation) eval "$ON_UNDO"; [ "$FAIL" != undo ] && ln -sfn "system-$2-link" system ;;
 esac
 SH
-    printf '#!/bin/sh\n[ "$*" = "auth token" ] && [ "$FAIL" != login ] && echo secret\n' > bin/gh
-    printf '#!/bin/sh\nexec nix-flake-update "$@"\n' > bin/nix-update
+    cat > bin/gh <<'SH'
+#!/bin/sh
+case "$*" in
+    "auth token --hostname github.com") [ "$FAIL" != login ] && echo secret ;;
+    "auth status --hostname github.com") [ -z "$EXPIRED" ] ;;
+    *) exit 1 ;;
+esac
+SH
     for name in devbox nix-rebuild-host; do
         printf '#!/bin/sh\necho "%s $* in $PWD" >> "$CALLS"\n' "$name" > "bin/$name"
     done
@@ -101,6 +108,18 @@ CALLS
     FAIL=login upgrade $'y\ny'
     [[ $status -eq 0 ]]
     ! grep -q "logged in" "$CALLS"
+}
+
+@test "the login is added to the Nix settings you already pass" {
+    NIX_CONFIG='cores = 1' run nix-flake-update one
+    [[ "$(cat ../nix-config)" = $'cores = 1\nextra-access-tokens = github.com=secret' ]]
+}
+
+@test "an update that fails says so when GitHub refuses the login" {
+    FAIL='flake update' EXPIRED=yes run nix-flake-update
+    [[ $status -eq 1 && "$output" = *"Run: gh auth login"* ]]
+    FAIL='flake update' run nix-flake-update
+    [[ $status -eq 1 && -z "$output" ]]
 }
 
 @test "no, or just Enter, to installing undoes the locks and installs nothing" {
