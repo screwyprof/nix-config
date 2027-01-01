@@ -24,21 +24,6 @@
         ];
       };
 
-      pre-commit.settings = {
-        src = inputs.nix-filter.lib.filter {
-          root = self;
-          include = [
-            (inputs.nix-filter.lib.matchExt "nix")
-            "flake.lock"
-          ];
-          exclude = [
-            ".direnv"
-            ".git"
-            "result"
-          ];
-        };
-      };
-
       # Evaluation only (no build): surfaces the Mac's assertions and eval errors in `nix flake check`.
       checks.macbook-evaluates = pkgs.runCommand "macbook-evaluates" {
         drv = builtins.unsafeDiscardStringContext self.darwinConfigurations.macbook.config.system.build.toplevel.drvPath;
