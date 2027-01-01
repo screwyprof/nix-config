@@ -108,19 +108,14 @@ function check_alias_usage() {
     done | sort -rn -k1
 }
 
-# Writing to a buffer rather than directly to stdout/stderr allows us to decide
-# if we want to write the reminder message before or after a command has been executed
+# The line editor is still active when a command is checked, so the message waits for the preexec or precmd hook.
+# A blocked command reaches neither, and is flushed directly.
 function _write_ysu_buffer() {
     _YSU_BUFFER+="$@"
+}
 
-    # Maintain historical behaviour by default
-    local position="${YSU_MESSAGE_POSITION:-before}"
-    if [[ "$position" = "before" ]]; then
-        _flush_ysu_buffer
-    elif [[ "$position" != "after" ]]; then
-        print -ru2 -- "${RED}${BOLD}Unknown value for YSU_MESSAGE_POSITION '$position'. Expected value 'before' or 'after'${NONE}"
-        _flush_ysu_buffer
-    fi
+function _ysu_preexec() {
+    [[ "$YSU_MESSAGE_POSITION" = "after" ]] || _flush_ysu_buffer
 }
 
 function _flush_ysu_buffer() {
@@ -392,6 +387,7 @@ function _check_aliases() {
 
 # Initialize widget system
 autoload -Uz add-zsh-hook
-add-zsh-hook precmd _flush_ysu_buffer   # position "after", when nothing was blocked
+add-zsh-hook preexec _ysu_preexec
+add-zsh-hook precmd _flush_ysu_buffer
 zle -N alias_teacher_accept_line_wrapper
 bindkey '^M' alias_teacher_accept_line_wrapper

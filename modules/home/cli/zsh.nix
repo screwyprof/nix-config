@@ -20,8 +20,6 @@ in
 
           YSU_MODE = "ALL"; # or "BESTMATCH"
           YSU_HARDCORE = "1";
-          YSU_MESSAGE_POSITION = "after";
-
         };
 
         packages = with pkgs; [

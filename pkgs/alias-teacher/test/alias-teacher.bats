@@ -226,13 +226,27 @@ source test/test_helper.zsh
     [[ "${lines[-1]}" = "k v e f n" ]]
 }
 
-@test "a hint is printed before the next prompt" {
-    run $TEST_SHELL '
+# What zsh does with an accepted line: preexec hooks, the command, precmd hooks.
+run_accepted() {
+    run $TEST_SHELL "
         source test/test_helper.zsh
         setup_hardcore_all_mode
+        YSU_MESSAGE_POSITION=$1"'
         alias dra="docker system prune --volumes"
         _handle_command_execution "docker system prune"
+        print -u2 "line accepted"
+        for hook in $preexec_functions; do $hook; done
+        print -u2 "command output"
         for hook in $precmd_functions; do $hook; done
     '
-    echo "$output" | grep -q "dra.*--volumes"
+}
+
+@test "position before: a hint is printed before the command runs" {
+    run_accepted before
+    [[ "$output" = "line accepted"*"dra"*"--volumes"*"command output" ]]
+}
+
+@test "position after: a hint is printed after the command" {
+    run_accepted after
+    [[ "$output" = "line accepted"*"command output"*"dra"*"--volumes"* ]]
 }
