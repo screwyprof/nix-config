@@ -13,6 +13,7 @@
           # For a .nix file opened outside a project's shell: VS Code's Nix settings name these two.
           nixd
           nixfmt
+          nix-flake-update
           nix-prefetch-git
           flake-checker
         ]
@@ -24,9 +25,9 @@
         initContent = lib.mkAfter ''
           # A bare `nix-update` also moves a separate dev lock, which nothing else would.
           function nix-update() {
-            nix flake update "$@" || return
+            nix-flake-update "$@" || return
             if [[ $# -eq 0 && -f dev/flake.nix ]]; then
-              nix flake update --flake ./dev
+              nix-flake-update --flake ./dev
             fi
           }
 
@@ -51,7 +52,7 @@
           nix-check = "nix flake check";
           nix-fmt = "nix fmt";
           nix-check-flake = "flake-checker";
-          nix-update-nixpkgs = "nix flake update nixpkgs";
+          nix-update-nixpkgs = "nix-update nixpkgs";
           nix-cleanup = "sudo -H nix-collect-garbage --delete-older-than 7d && sudo -H nix store optimise";
           nix-store-size = "du -sh /nix/store";
         }
