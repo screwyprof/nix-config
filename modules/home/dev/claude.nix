@@ -4,7 +4,6 @@
     {
       config,
       pkgs,
-      lib,
       ...
     }:
     let
@@ -23,11 +22,10 @@
       home = {
         packages = [ claude ];
         sessionPath = [ "$HOME/.local/bin" ];
-        activation.claudeStableLink = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          mkdir -p $HOME/.local/bin
-          rm -f $HOME/.local/bin/claude
-          ln -s ${claude}/bin/claude $HOME/.local/bin/claude
-        '';
+        file.".local/bin/claude" = {
+          source = "${claude}/bin/claude";
+          force = true;
+        };
       };
     };
 }

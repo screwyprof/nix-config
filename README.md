@@ -123,7 +123,6 @@ devbox-update
 dev go                # Go dev shell
 dev rust              # Rust dev shell
 dev claude            # Claude + MCP servers (restricted)
-dev claude-unrestricted  # Claude + MCP (skip permissions)
 
 # The nix-devx pinned in flake.lock. Set NIX_DEVX=/path/to/nix-devx for a local clone
 # Reality: I just create flake.nix per project
@@ -160,6 +159,8 @@ nix build '.#homeConfigurations.devbox-host.activationPackage' && ./result/activ
 # Pass the STORE PATH, not ./result: a cage binds /nix/store but not this repo,
 # so a result symlink here is invisible in there.
 OUT=$(nix build --no-link --print-out-paths '.#homeConfigurations.devbox-cage.activationPackage')
+# Root it on the node first: garbage collection runs there, and cannot see the cage's own roots.
+sudo nix-store --realise --add-root /nix/var/nix/gcroots/devbox/cage-home-<project> "$OUT"
 sudo machinectl shell dev@<project> /run/current-system/sw/bin/bash -lc "$OUT/activate"
 ```
 

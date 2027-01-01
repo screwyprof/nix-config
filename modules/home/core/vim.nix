@@ -3,13 +3,14 @@
     { pkgs, lib, ... }:
     {
       home.activation.vimDirs = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        mkdir -p ~/.vim/{backup,swap,undo}
+        run mkdir -p ~/.vim/{backup,swap,undo}
       '';
 
       programs.vim = {
         enable = true;
         defaultEditor = true;
-        packageConfigurable = pkgs.vim-full;
+        # vim-full adds GTK, X11, Python and Ruby: some 230 MB that a remote home cannot use.
+        packageConfigurable = if pkgs.stdenv.hostPlatform.isDarwin then pkgs.vim-full else pkgs.vim;
 
         settings = {
           background = "dark";
