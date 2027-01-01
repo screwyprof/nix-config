@@ -101,10 +101,10 @@
               fi'
 
             ## cd<space><tab> - directory completion
-            zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza --tree --all --icons --git-ignore --level=3 --color=always $word'
+            zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza --tree --all --icons --git-ignore --level=3 --color=always $realpath'
 
             ## file/directory preview for other completions
-            zstyle ':fzf-tab:complete:*:(files|directories):*' fzf-preview '([[ -d $word ]] && eza --tree --all --icons --git-ignore --level=3 --color=always $word || bat --style=header,numbers,changes --color=always $word)'
+            zstyle ':fzf-tab:complete:*:(files|directories):*' fzf-preview '([[ -d $realpath ]] && eza --tree --all --icons --git-ignore --level=3 --color=always $realpath || bat --style=header,numbers,changes --color=always $realpath)'
           '';
 
           zimfw.zmodules = lib.mkOrder 300 [
@@ -128,10 +128,6 @@
 
       home.packages = with pkgs; [
         fd
-        bat
-        eza
-        git
-        zsh-fzf-tab
         zsh-forgit
       ];
     };

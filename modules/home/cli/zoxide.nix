@@ -12,11 +12,7 @@
           _ZO_DATA_DIR = "${config.xdg.stateHome}/zoxide";
         };
 
-        packages = with pkgs; [
-          fzf
-          zoxide
-          zim-plugins
-        ];
+        packages = [ pkgs.zoxide ];
       };
 
       programs.zsh = {

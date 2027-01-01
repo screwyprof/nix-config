@@ -27,19 +27,19 @@
         initContent = lib.mkAfter ''
           # Docker helper functions
           docker-rm-containers() {
-            local ids=$(docker ps -aq)
-            [[ -n "$ids" ]] && docker stop $ids && docker rm $ids
+            local -a ids=(''${(f)"$(docker ps -aq)"})
+            (( ''${#ids} )) && docker stop $ids && docker rm $ids
           }
 
           docker-rm-all() {
             docker-rm-containers
             docker network prune -f
-            local dangling=$(docker images --filter dangling=true -qa)
-            [[ -n "$dangling" ]] && docker rmi -f $dangling
-            local volumes=$(docker volume ls --filter dangling=true -q)
-            [[ -n "$volumes" ]] && docker volume rm $volumes
-            local all_images=$(docker images -qa)
-            [[ -n "$all_images" ]] && docker rmi -f $all_images
+            local -a dangling=(''${(f)"$(docker images --filter dangling=true -qa)"})
+            (( ''${#dangling} )) && docker rmi -f $dangling
+            local -a volumes=(''${(f)"$(docker volume ls --filter dangling=true -q)"})
+            (( ''${#volumes} )) && docker volume rm $volumes
+            local -a all_images=(''${(f)"$(docker images -qa)"})
+            (( ''${#all_images} )) && docker rmi -f $all_images
           }
         '';
       };
