@@ -263,7 +263,7 @@ run_accepted() {
     [[ "$plain" = $'\nAlias found for "git status":\n  GwS → git status\nHardcore mode: Use your alias instead!' ]]
 }
 
-@test "the colour codes are what tput prints" {
+@test "the colour codes are what tput prints, and loading prints nothing" {
     for term in xterm-256color xterm screen-256color tmux-256color linux vt100 dumb nosuchterm; do
         run env -i PATH="$PATH" TERM=$term zsh -df -c '
             source alias-teacher.plugin.zsh
@@ -272,5 +272,8 @@ run_accepted() {
             [[ "${(j:|:)expected}" = "$NONE|$BOLD|$RED|$GREEN|$YELLOW|$BLUE" ]]
         ' 2> /dev/null
         [[ $status -eq 0 ]] || { echo "differs on $term"; return 1; }
+
+        run env -i PATH="$PATH" TERM=$term zsh -df -c 'source alias-teacher.plugin.zsh'
+        [[ -z "$output" ]] || { echo "loading prints on $term: $output"; return 1; }
     done
 }
