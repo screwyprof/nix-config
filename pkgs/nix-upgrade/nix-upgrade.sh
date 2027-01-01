@@ -31,7 +31,8 @@ vscode_note() {
   cat << 'NOTE'
 
 A new VS Code is out, so nix-devx stays as it is, Claude included. VS Code goes to this Mac last, or the projects
-would download its server. If you skipped a VS Code release, read docs/DECISIONS.md, 015, first. Otherwise, from here:
+would download its server. If you skipped a VS Code release, read docs/DECISIONS.md, 015, first. Otherwise, from here,
+and stop if a step fails:
   nix flake update nix-devx && git commit -m "chore: update nix-devx" flake.lock && git push &&
     sha=$(git rev-parse HEAD) && (cd ~ && devbox vm apply --operator-flake "github:screwyprof/nix-config/$sha")
   devbox down <project> && devbox up <project>    # each one you open in VS Code
