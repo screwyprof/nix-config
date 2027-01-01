@@ -21,6 +21,23 @@ all_pushed() {
   [[ $(git rev-parse HEAD) == $(git rev-parse '@{upstream}') ]]
 }
 
+vscode_version() {
+  nix eval --raw '.#darwinConfigurations.macbook.config.home-manager.users.happygopher.programs.vscode.package.version'
+}
+
+vscode_note() {
+  [[ -n $vscode_waits ]] || return 0
+  cat << 'NOTE'
+
+A new VS Code is out, so nix-devx stays as it is, Claude included. VS Code goes to this Mac last, or the projects
+would download its server. If you skipped a VS Code release, read docs/DECISIONS.md, 015, first. Otherwise, from here:
+  nix flake update nix-devx && git commit -m "chore: update nix-devx" flake.lock && git push
+  sha=$(git rev-parse HEAD); (cd ~ && devbox vm apply --operator-flake "github:screwyprof/nix-config/$sha")
+  devbox down <project> && devbox up <project>    # each one you open in VS Code
+  nix-rebuild-host
+NOTE
+}
+
 cd "$(git rev-parse --show-toplevel)"
 on_main || stop "switch to main first"
 [[ -z $(git status --porcelain --untracked-files=no) ]] || stop "commit or stash your changes first"
@@ -46,11 +63,22 @@ undo() {
 }
 trap undo EXIT
 
+vscode_waits=
+vscode=$(vscode_version)
 nix flake update
+new_vscode=$(vscode_version)
+if [[ $new_vscode != "$vscode" ]]; then
+  vscode_waits=yes
+  git restore -- flake.lock
+  inputs=$(jq -r '.nodes.root.inputs | keys[] | select(. != "nix-devx")' flake.lock)
+  mapfile -t inputs <<< "$inputs"
+  nix flake update "${inputs[@]}"
+fi
 nix flake update --flake ./dev
 if git diff --quiet -- "${locks[@]}"; then
   trap - EXIT
-  echo "Everything is up to date."
+  echo "Nothing to install."
+  vscode_note
   exit 0
 fi
 
@@ -74,3 +102,4 @@ git commit --quiet --message "chore: update the locks" -- "${locks[@]}" || stop 
 git push --quiet origin main || stop "the push failed. The new system stays installed. Run: git push origin main"
 echo "Pushed. For the node, when it suits you:"
 echo "  cd ~ && devbox vm apply --operator-flake github:screwyprof/nix-config/$(git rev-parse HEAD)"
+vscode_note

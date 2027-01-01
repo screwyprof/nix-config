@@ -2,11 +2,13 @@
   writeShellApplication,
   bats,
   gitMinimal,
+  jq,
 }:
 
 writeShellApplication {
   name = "nix-upgrade";
   text = builtins.readFile ./nix-upgrade.sh;
+  runtimeInputs = [ jq ];
   derivationArgs = {
     nativeBuildInputs = [
       bats

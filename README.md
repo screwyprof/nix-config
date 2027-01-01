@@ -109,7 +109,7 @@ nix-rebuild-host      # darwin-rebuild switch --sudo --flake '.#macbook'
 
 ```bash
 # System management
-nix-upgrade           # Update everything: try it on the Mac, then commit, push and print the command for the node
+nix-upgrade           # Update all but a new VS Code: try it on the Mac, commit, push, say what is left to do
 nix-rebuild-host      # Rebuild macbook
 nix-check             # Run flake checks + pre-commit hooks
 nix-update            # Update all flake inputs, dev/ too

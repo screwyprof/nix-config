@@ -395,6 +395,7 @@ from the same locked `nix-devx`, so they match without a check. `vscode-pin`, th
 **Future Me Notes:** `nix flake update nix-devx` is now what upgrades VS Code. If it is more than one
 VS Code release ahead, homes no longer get the server for the Mac's current one. Go through the commits in between, each
 with the full upgrade order: `nix flake lock --override-input nix-devx github:screwyprof/nix-devx/<commit>`.
+`nix-upgrade` installs on the Mac first, so it leaves `nix-devx` alone when that has a new VS Code, and prints this order.
 
 ---
 

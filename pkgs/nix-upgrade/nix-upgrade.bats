@@ -3,7 +3,7 @@
 
 setup() {
     cd "$BATS_TEST_TMPDIR"
-    export HOME=$PWD CALLS=$PWD/calls NIX_UPGRADE_PROFILE=$PWD/system FAIL=nothing ON_SWITCH=: ON_UNDO=:
+    export HOME=$PWD CALLS=$PWD/calls NIX_UPGRADE_PROFILE=$PWD/system FAIL=nothing ON_SWITCH=: ON_UNDO=: NEWEST=new
     export GIT_CONFIG_NOSYSTEM=1 PATH=$PWD/bin:$PATH
     git config --global user.name test
     git config --global user.email test@localhost
@@ -19,8 +19,10 @@ setup() {
 echo "nix $*" >> "$CALLS"
 case "$*" in
     "$FAIL"*) exit 1 ;;
-    "flake update") echo new > flake.lock ;;
+    *vscode.package.version) grep -q broken flake.lock && exit 1; grep -o 'code [0-9]' flake.lock || echo code 1 ;;
+    "flake update") echo "$NEWEST" > flake.lock ;;
     "flake update --flake ./dev") echo new > dev/flake.lock ;;
+    "flake update "*) echo "$WITHOUT_VSCODE" > flake.lock ;;
     build*) echo "$HOME/new-system" ;;
 esac
 SH
@@ -68,7 +70,9 @@ assert_undone() {
     [[ "$(git -C ../upstream show main:flake.lock main:dev/flake.lock)" = $'new\nnew' ]]
     [[ "${lines[-1]}" = *"nix-config/$(git -C ../upstream rev-parse main)" ]]
     diff - "$CALLS" <<CALLS
+nix eval --raw .#darwinConfigurations.macbook.config.home-manager.users.happygopher.programs.vscode.package.version
 nix flake update
+nix eval --raw .#darwinConfigurations.macbook.config.home-manager.users.happygopher.programs.vscode.package.version
 nix flake update --flake ./dev
 nix flake check
 nix eval --raw .#homeConfigurations.devbox-cage.activationPackage.drvPath
@@ -198,6 +202,44 @@ CALLS
     upgrade $'y\ny'
     : > "$CALLS"
     upgrade $'y\ny'
-    [[ $status -eq 0 && "${lines[-1]}" = "Everything is up to date." ]]
-    [[ "$(cat "$CALLS")" = $'nix flake update\nnix flake update --flake ./dev' ]]
+    [[ $status -eq 0 && "${lines[-1]}" = "Nothing to install." ]]
+    ! grep -qE "check|build|darwin-rebuild" "$CALLS"
+}
+
+with_inputs() {
+    lock='{"nodes":{"root":{"inputs":{"nix-devx":"a","nixpkgs":"b","sops-nix":"c"}}}}'
+    echo "$lock" > flake.lock
+    git commit --quiet -am inputs
+    git push --quiet origin main
+}
+
+@test "a new VS Code waits, the rest is updated" {
+    with_inputs
+    NEWEST='code 2' WITHOUT_VSCODE=rest upgrade $'y\ny'
+    [[ $status -eq 0 && "$(system)" = new-system ]]
+    grep -qx 'nix flake update nixpkgs sops-nix' "$CALLS"
+    [[ "$(git -C ../upstream show main:flake.lock main:dev/flake.lock)" = $'rest\nnew' ]]
+    [[ "$output" = *"Pushed."*"A new VS Code is out"*"nix flake update nix-devx"*"vm apply"*"devbox up"*"nix-rebuild-host" ]]
+}
+
+@test "a new VS Code is also announced when there is nothing else" {
+    with_inputs
+    echo new > dev/flake.lock
+    git commit --quiet -am dev
+    git push --quiet origin main
+    NEWEST='code 2' WITHOUT_VSCODE=$lock upgrade ''
+    [[ $status -eq 0 && "$output" = *"Nothing to install."*"A new VS Code is out"* ]]
+    ! grep -q darwin-rebuild "$CALLS"
+}
+
+@test "an update that breaks the configuration is not taken for a new VS Code" {
+    with_inputs
+    NEWEST=broken upgrade $'y\ny'
+    [[ $status -ne 0 && "$(cat flake.lock)" = "$lock" && "$output" != *"VS Code"* ]]
+    ! grep -q 'flake update nixpkgs' "$CALLS"
+}
+
+@test "without a new VS Code nothing is said about it" {
+    upgrade $'y\ny'
+    [[ $status -eq 0 && "$output" != *"VS Code"* ]]
 }
