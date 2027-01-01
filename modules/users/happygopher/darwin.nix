@@ -109,7 +109,6 @@ in
             run /usr/bin/defaults write com.apple.Terminal "Default Window Settings" -string "Happy Gopher"
             run /usr/bin/defaults write com.apple.Terminal "Startup Window Settings" -string "Happy Gopher"
 
-            # Kill Terminal.app to apply changes
             verboseEcho "Terminal.app is running, please reload manually"
           '';
 
