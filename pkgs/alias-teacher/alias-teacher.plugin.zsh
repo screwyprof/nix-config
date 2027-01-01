@@ -47,19 +47,18 @@ export YSU_MESSAGE_POSITION="${YSU_MESSAGE_POSITION:-before}"
 # Usage: export YSU_IGNORED_ALIASES=(ls ll)
 typeset -ga YSU_IGNORED_ALIASES
 
-if ! type "tput" > /dev/null; then
-    printf "WARNING: tput command not found on your PATH.\n"
-    printf "zsh-you-should-use will fallback to uncoloured messages\n"
-else
-    NONE="$(tput sgr0)"
-    BOLD="$(tput bold)"
-
-    # Define consistent color scheme
-    RED="$(tput setaf 1)"
-    GREEN="$(tput setaf 2)"
-    YELLOW="$(tput setaf 3)"
-    BLUE="$(tput setaf 4)"
-fi
+# What `tput` prints, from zsh's own builtin: one fork instead of nine processes at every shell start.
+# On a terminal without colours these stay empty, as with `tput`.
+zmodload zsh/terminfo
+() {
+    local -a codes=("${(@0)$(
+        for code in sgr0 bold 'setaf 1' 'setaf 2' 'setaf 3' 'setaf 4'; do
+            echoti ${=code} 2> /dev/null
+            print -n '\0'
+        done
+    )}")
+    NONE="$codes[1]" BOLD="$codes[2]" RED="$codes[3]" GREEN="$codes[4]" YELLOW="$codes[5]" BLUE="$codes[6]"
+}
 
 function check_alias_usage() {
     # Optional parameter that limits how far back history is checked

@@ -11,7 +11,6 @@
         # For a .nix file opened outside a project's shell: VS Code's Nix settings name these two.
         nixd
         nixfmt
-        nix-prefetch-github
         nix-prefetch-git
         flake-checker
       ];
