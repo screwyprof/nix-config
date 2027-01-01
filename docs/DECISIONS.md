@@ -419,8 +419,7 @@ before the rebuild, or later through `nix run nixpkgs#colima`.
 **Outcome:** Things that looked configured but were not:
 
 - The Homebrew taps were not pinned. Without `homebrew-` in the name, brew ignored them and used its online API.
-- zimfw never updated after the first shell, and zstyles in `.zimrc` applied in that first shell only. Its store copy runs
-  now, and the zstyles are in `.zshrc`.
+- zstyles in `.zimrc` applied in the first shell only. They are in `.zshrc` now.
 - `alias-teacher` refused commands that no alias equals, such as `docker system prune` for an alias that also deletes
   volumes. Hardcore mode now blocks only what an alias does exactly.
 - The theme switcher had one theme. It is gone, with gruvbox and `nix-colors`.
