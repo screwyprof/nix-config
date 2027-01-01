@@ -159,9 +159,14 @@ nix build '.#homeConfigurations.devbox-host.activationPackage' && ./result/activ
 # Pass the STORE PATH, not ./result: a cage binds /nix/store but not this repo,
 # so a result symlink here is invisible in there.
 OUT=$(nix build --no-link --print-out-paths '.#homeConfigurations.devbox-cage.activationPackage')
-# Root it on the node first: garbage collection runs there, and cannot see the cage's own roots.
-sudo nix-store --realise --add-root /nix/var/nix/gcroots/devbox/cage-home-<project> "$OUT"
-sudo machinectl shell dev@<project> /run/current-system/sw/bin/bash -lc "$OUT/activate"
+# Root it on the node: garbage collection runs there, and cannot see the cage's own roots. `cage-home-` moves last,
+# because a failed activation leaves the old home in use.
+ROOTS=/nix/var/nix/gcroots/devbox
+sudo nix-store --realise --add-root "$ROOTS/next-home-<project>" "$OUT" &&
+  sudo systemd-run --machine=<project> --uid=dev --pipe --wait --quiet \
+    --setenv=PATH=/run/current-system/sw/bin:/run/wrappers/bin "$OUT/activate" &&
+  sudo nix-store --realise --add-root "$ROOTS/cage-home-<project>" "$OUT" &&
+  sudo rm "$ROOTS/next-home-<project>"
 ```
 
 **Standalone has no `-b backup` flag.** If activation refuses with "would be clobbered", move the files

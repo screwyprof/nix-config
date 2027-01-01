@@ -4,8 +4,9 @@ let
 in
 {
   programs.zsh.initContent = lib.mkAfter ''
-    # iTerm2's own colour codes. Not into a pipe: `zsh -ic <command>` is how tools read output.
-    if [[ -n "$ITERM_SESSION_ID" && -t 1 ]]; then
+    # iTerm2's own colour codes. Not for `zsh -ic <command>`: that is how tools read output. Not `-t 1`: p10k's
+    # instant prompt redirects stdout to a file at this point, in every shell but the very first.
+    if [[ -n "$ITERM_SESSION_ID" && -z "$ZSH_EXECUTION_STRING" ]]; then
       printf "\033]P0${palette.ansiBlack}\033\\" # black
       printf "\033]P1${palette.ansiRed}\033\\" # red
       printf "\033]P2${palette.ansiGreen}\033\\" # green

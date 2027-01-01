@@ -109,7 +109,7 @@ in
       homebrew = {
         enable = true;
 
-        # brew's own names for the two taps above. `zap` untaps what is missing here, and its apps go with the tap.
+        # brew's own names for the two taps above. `zap` wants to untap what is missing here, apps included.
         taps = [
           "homebrew/core"
           "homebrew/cask"
