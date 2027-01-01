@@ -9,8 +9,7 @@
       programs.vim = {
         enable = true;
         defaultEditor = true;
-        # vim-full adds GTK, X11, Python and Ruby: some 230 MB that a remote home cannot use.
-        packageConfigurable = if pkgs.stdenv.hostPlatform.isDarwin then pkgs.vim-full else pkgs.vim;
+        packageConfigurable = pkgs.vim-full;
 
         settings = {
           background = "dark";

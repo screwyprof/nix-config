@@ -2,6 +2,7 @@
   lib,
   stdenv,
   bats,
+  ncurses,
   zsh,
 }:
 
@@ -16,6 +17,7 @@ stdenv.mkDerivation rec {
   doCheck = true;
   nativeCheckInputs = [
     bats
+    ncurses # tput
     zsh
   ];
   checkPhase = ''

@@ -250,3 +250,15 @@ run_accepted() {
     run_accepted after
     [[ "$output" = "line accepted"*"command output"*"dra"*"--volumes"* ]]
 }
+
+@test "a message has nothing but its text and colours" {
+    run $TEST_SHELL '
+        source test/test_helper.zsh
+        setup_hardcore_all_mode
+        alias GwS="git status"
+        _handle_command_execution "git status"
+    '
+    local esc=$'\e' plain
+    plain="$(sed "s/$esc[[(][0-9;]*[A-Za-z]//g" <<< "$output")"
+    [[ "$plain" = $'\nAlias found for "git status":\n  GwS → git status\nHardcore mode: Use your alias instead!' ]]
+}

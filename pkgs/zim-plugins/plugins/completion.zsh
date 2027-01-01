@@ -22,18 +22,15 @@ fi
 
   # Nix optimization: date-based dump file check instead of zstat fpath fingerprinting.
   # In a Nix-managed system fpath is stable within a generation, so the expensive
-  # per-file mtime check is unnecessary. Just rebuild once per day. compinit keeps a dump whose number of
-  # completions still fits, so an old one is deleted first: otherwise it stays old, and every shell lands here.
+  # per-file mtime check is unnecessary. Just rebuild once per day.
   local zdumpfile
   zstyle -s ':zim:completion' dumpfile 'zdumpfile' || zdumpfile=${ZDOTDIR:-${HOME}}/.zcompdump
 
   autoload -Uz compinit
 
-  local -a fresh_dump=(${zdumpfile}(Nmh-24))
-  if (( ${#fresh_dump} )); then
+  if [[ -f ${zdumpfile} && $(date +%j) == $(date -r ${zdumpfile} +%j) ]]; then
     compinit -C -u -d ${zdumpfile}
   else
-    command rm -f ${zdumpfile}
     compinit -u -d ${zdumpfile} || return 1
     zcompile ${zdumpfile}
   fi
@@ -61,8 +58,6 @@ if [[ ${glob_case_sensitivity} == sensitive ]]; then
   setopt CASE_GLOB
 else
   setopt NO_CASE_GLOB
-  # Without it, a glob on /nix/store/<name>/... reads the whole store to match `<name>` without case.
-  setopt CASE_PATHS
 fi
 
 # Don't beep on ambiguous completions.

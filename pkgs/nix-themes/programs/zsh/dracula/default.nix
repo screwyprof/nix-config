@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ config, ... }:
 
 let
   inherit (config.colorScheme) palette;
@@ -37,13 +37,7 @@ in
 
     zimfw = {
       initAfterZim = ''
-        # fast-theme compiles the theme into $FAST_WORK_DIR, from where the plugin loads it: once per version is enough.
-        () {
-          local -r key="${pkgs.zsh-fast-syntax-highlighting} ${./fsh.ini}"
-          local -r key_file="''${FAST_WORK_DIR}/nix-theme-key"
-          [[ -e ''${FAST_WORK_DIR}/current_theme.zsh && -e $key_file && "$(< $key_file)" == "$key" ]] && return
-          fast-theme "XDG:dracula" &>/dev/null && print -r -- "$key" >| $key_file
-        }
+        fast-theme "XDG:dracula" &>/dev/null || true
       '';
     };
   };
