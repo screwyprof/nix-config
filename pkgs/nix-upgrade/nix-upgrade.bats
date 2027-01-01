@@ -16,7 +16,10 @@ setup() {
     ln -s system-2-link system
     cat > bin/nix <<'SH'
 #!/bin/sh
-echo "nix $*" >> "$CALLS"
+case "$NIX_CONFIG" in
+    *"extra-access-tokens = github.com=secret") echo "nix $* (logged in)" ;;
+    *) echo "nix $*" ;;
+esac >> "$CALLS"
 case "$*" in
     "$FAIL"*) exit 1 ;;
     *vscode.package.version) grep -q broken flake.lock && exit 1; grep -o 'code [0-9]' flake.lock || echo code 1 ;;
@@ -35,6 +38,8 @@ case "$1" in
     --switch-generation) eval "$ON_UNDO"; [ "$FAIL" != undo ] && ln -sfn "system-$2-link" system ;;
 esac
 SH
+    printf '#!/bin/sh\n[ "$*" = "auth token" ] && [ "$FAIL" != login ] && echo secret\n' > bin/gh
+    printf '#!/bin/sh\nexec nix-flake-update "$@"\n' > bin/nix-update
     for name in devbox nix-rebuild-host; do
         printf '#!/bin/sh\necho "%s $* in $PWD" >> "$CALLS"\n' "$name" > "bin/$name"
     done
@@ -80,9 +85,9 @@ assert_undone() {
     [[ "$(git -C ../upstream show main:flake.lock main:dev/flake.lock)" = $'new\nnew' ]]
     diff - "$CALLS" <<CALLS
 nix eval --raw .#darwinConfigurations.macbook.config.home-manager.users.happygopher.programs.vscode.package.version
-nix flake update
+nix flake update (logged in)
 nix eval --raw .#darwinConfigurations.macbook.config.home-manager.users.happygopher.programs.vscode.package.version
-nix flake update --flake ./dev
+nix flake update --flake ./dev (logged in)
 nix flake check
 nix eval --raw .#homeConfigurations.devbox-cage.activationPackage.drvPath
 nix eval --raw .#homeConfigurations.devbox-host.activationPackage.drvPath
@@ -90,6 +95,12 @@ nix build --no-link --print-out-paths .#darwinConfigurations.macbook.system
 nix store diff-closures $HOME/system $HOME/new-system
 darwin-rebuild switch --sudo --flake .#macbook
 CALLS
+}
+
+@test "it also works without a GitHub login" {
+    FAIL=login upgrade $'y\ny'
+    [[ $status -eq 0 ]]
+    ! grep -q "logged in" "$CALLS"
 }
 
 @test "no, or just Enter, to installing undoes the locks and installs nothing" {
@@ -249,7 +260,7 @@ with_inputs() {
     with_inputs
     NEWEST='code 2' WITHOUT_VSCODE=rest upgrade $'y\ny'
     [[ $status -eq 0 && "$(system)" = new-system ]]
-    grep -qx 'nix flake update nixpkgs sops-nix' "$CALLS"
+    grep -qx 'nix flake update nixpkgs sops-nix (logged in)' "$CALLS"
     [[ "$(git -C ../upstream show main:flake.lock main:dev/flake.lock)" = $'rest\nnew' ]]
     [[ "$output" = *"Pushed."*"A new VS Code is out"* ]]
 
@@ -260,7 +271,7 @@ with_inputs() {
     [[ "$first" != "$second" && "$(git show "$second:flake.lock")" = 'code 2' ]]
     diff - "$CALLS" <<CALLS
 devbox vm apply --operator-flake github:screwyprof/nix-config/$first in $HOME
-nix flake update nix-devx
+nix flake update nix-devx (logged in)
 devbox vm apply --operator-flake github:screwyprof/nix-config/$second in $HOME
 devbox down one in $HOME/repo
 devbox up one in $HOME/repo
