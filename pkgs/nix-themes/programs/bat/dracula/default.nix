@@ -1,6 +1,7 @@
+{ lib, ... }:
 {
   programs.bat = {
-    config.theme = "base24-dracula";
+    config.theme = lib.mkDefault "base24-dracula";
     themes = {
       "base24-dracula" = {
         src = ./.;

@@ -150,6 +150,20 @@ needs its own generation: `.zshenv` and `.config/zsh/*` bake the home path. Its 
 `lib.nativeProjectHomeConfig`, and `devbox up` places it. The same goes for a cage whose session flake declares a home;
 `nix-rebuild-cage` is for one that does not.
 
+One project can differ from the rest. Add a file under `modules/`, for example `modules/users/happygopher/payment.nix`:
+
+```nix
+{
+  # `devbox-native@payment` for a native project
+  flake.modules.homeManager."devbox-cage@payment" = {
+    programs.bat.config.theme = "Nord";
+  };
+}
+```
+
+It is added to the home every cage gets. The themes of bat, moor and delta are defaults, so a plain value replaces them; other
+settings may need `lib.mkForce`. A cage whose session flake declares a home does not get its module.
+
 The long forms, and what to use the first time:
 
 ```bash

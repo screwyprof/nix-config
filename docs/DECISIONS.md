@@ -427,3 +427,18 @@ before the rebuild, or later through `nix run nixpkgs#colima`.
 
 **Future Me Notes:** brew now installs what `flake.lock` has, and `nix-upgrade` updates that with the rest. Apps that update
 themselves are never moved back to the locked version. Only AnyDesk cannot do that, so it waits for `brew upgrade`.
+
+---
+
+## 018: One project's home can differ from the rest
+
+**What sparked this:** Session flakes are going to stop extending a home from this repo, so that they need not know it.
+Until now that was the only way to change something for one project.
+
+**Outcome:** This repo manages homes, so the exceptions live here too. A home-manager module named `devbox-cage@<project>`
+or `devbox-native@<project>` is added to that project's home only. For a cage it also creates the
+`homeConfigurations."devbox-cage@<project>"` that `devbox up` already looks for first. A native home has its path built in,
+so there is no general one to fall back to: `lib.nativeProjectHomeConfig` stays a function and adds the module itself.
+
+**Future Me Notes:** A session flake that still declares a cage's home extends `devbox-cage`, so it misses the module.
+What the project itself needs, such as extensions and editor settings, belongs in its session flake, not here.
