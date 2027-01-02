@@ -161,8 +161,9 @@ One project can differ from the rest. Add a file under `modules/`, for example `
 }
 ```
 
-That project gets the usual home plus this module. The themes of bat and delta are defaults, so a plain value replaces them. So
-is `MOOR`, but it holds all of moor's options: repeat the ones you keep. Other settings may need `lib.mkForce`. A cage whose session flake declares a home does not get its module.
+That project gets the usual home plus this module. The themes of bat and delta are defaults, so a plain value replaces
+them. So is `MOOR`, but it holds all of moor's options: repeat the ones you keep. Other settings may need `lib.mkForce`.
+A cage whose session flake declares a home does not get its module.
 
 The long forms, and what to use the first time:
 

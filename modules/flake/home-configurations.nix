@@ -14,7 +14,8 @@ in
   # each home is built and activated on its own.
   #
   # A module `devbox-cage@<project>` gives that project's cage a home of its own: `devbox-cage` plus the module.
-  # `devbox up` looks for that name first. `devbox-native@<project>` does the same for a native project.
+  # `devbox up` looks for that name first. `devbox-native@<project>` gets an entry too, so that
+  # `nix-upgrade` checks it.
   flake.homeConfigurations =
     lib.genAttrs
       (
