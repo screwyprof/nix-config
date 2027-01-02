@@ -106,8 +106,11 @@
               echo "usage: nix-rebuild-cage <project>" >&2
               return 2
             fi
-            local out
-            out=$(nix build --no-link --print-out-paths ".#homeConfigurations.devbox-cage.activationPackage") || return
+            # The project's own home if it has one, as `devbox up` does.
+            local out home
+            home=$(nix eval --raw ".#homeConfigurations" --apply \
+              "homes: if homes ? \"devbox-cage@$project\" then \"devbox-cage@$project\" else \"devbox-cage\"") || return
+            out=$(nix build --no-link --print-out-paths ".#homeConfigurations.\"$home\".activationPackage") || return
 
             # ROOT IT FROM THE NODE, before activating. home-manager roots its own generation at
             # `$HOME/.local/state/nix/...` — but a cage's `$HOME` is `/home/dev`, which does NOT exist on the

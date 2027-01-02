@@ -1,6 +1,6 @@
 {
   flake.modules.homeManager.cli-moor =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
     {
       home = {
         packages = with pkgs; [
@@ -9,7 +9,7 @@
 
         sessionVariables = {
           PAGER = "${pkgs.moor}/bin/moor";
-          MOOR = ''
+          MOOR = lib.mkDefault ''
             --style=dracula \
             --wrap \
             --statusbar=bold \

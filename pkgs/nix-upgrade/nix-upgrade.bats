@@ -95,8 +95,7 @@ nix flake update (logged in)
 nix eval --raw .#darwinConfigurations.macbook.config.home-manager.users.happygopher.programs.vscode.package.version
 nix flake update --flake ./dev (logged in)
 nix flake check
-nix eval --raw .#homeConfigurations.devbox-cage.activationPackage.drvPath
-nix eval --raw .#homeConfigurations.devbox-host.activationPackage.drvPath
+nix eval --json .#homeConfigurations --apply builtins.mapAttrs (_: home: home.activationPackage.drvPath)
 nix build --no-link --print-out-paths .#darwinConfigurations.macbook.system
 nix store diff-closures $HOME/system $HOME/new-system
 darwin-rebuild switch --sudo --flake .#macbook
@@ -133,7 +132,7 @@ CALLS
 }
 
 @test "a failure at any step undoes everything" {
-    for FAIL in "flake update --flake" "flake check" eval build "store diff" switch; do
+    for FAIL in "flake update --flake" "flake check" eval "eval --json" build "store diff" switch; do
         upgrade $'y\ny'
         assert_undone || { echo "not undone after: $FAIL"; return 1; }
     done

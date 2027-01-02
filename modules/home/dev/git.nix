@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.dev-git = _: {
+  flake.modules.homeManager.dev-git = { lib, ... }: {
     programs = {
       git = {
         enable = true;
@@ -53,7 +53,7 @@
           line-numbers = true;
           line-numbers-left-format = "{nm:>4}│";
           line-numbers-right-format = "{np:>4}│";
-          syntax-theme = "Dracula";
+          syntax-theme = lib.mkDefault "Dracula";
           minus-style = "syntax '#3f2d3d'";
           plus-style = "syntax '#2d3f2d'";
           file-style = "bold yellow ul";
