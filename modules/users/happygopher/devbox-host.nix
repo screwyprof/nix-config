@@ -108,7 +108,7 @@
             fi
             # The project's own home if it has one, as `devbox up` does.
             local out home
-            home=$(nix eval --raw .#homeConfigurations --apply \
+            home=$(nix eval --raw ".#homeConfigurations" --apply \
               "homes: if homes ? \"devbox-cage@$project\" then \"devbox-cage@$project\" else \"devbox-cage\"") || return
             out=$(nix build --no-link --print-out-paths ".#homeConfigurations.\"$home\".activationPackage") || return
 

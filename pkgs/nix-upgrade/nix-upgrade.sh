@@ -87,9 +87,7 @@ fi
 
 nix flake check
 # The Mac cannot build the Linux homes, but it can find the errors in their configuration.
-for home in devbox-cage devbox-host; do
-  nix eval --raw ".#homeConfigurations.$home.activationPackage.drvPath" > /dev/null
-done
+nix eval --json '.#homeConfigurations' --apply 'builtins.mapAttrs (_: home: home.activationPackage.drvPath)' > /dev/null
 new=$(nix build --no-link --print-out-paths '.#darwinConfigurations.macbook.system')
 
 nix store diff-closures "$profile" "$new"

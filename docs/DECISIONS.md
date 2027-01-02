@@ -436,9 +436,10 @@ themselves are never moved back to the locked version. Only AnyDesk cannot do th
 Until now that was the only way to change something for one project.
 
 **Outcome:** This repo manages homes, so the exceptions live here too. A home-manager module named `devbox-cage@<project>`
-or `devbox-native@<project>` is added to that project's home only. For a cage it also creates the
-`homeConfigurations."devbox-cage@<project>"` that `devbox up` already looks for first. A native home has its path built in,
-so there is no general one to fall back to: `lib.nativeProjectHomeConfig` stays a function and adds the module itself.
+or `devbox-native@<project>` is added to that project's home only. It also creates
+`homeConfigurations."<that name>"`: `devbox up` already looks for a cage's first, and `nix-upgrade` checks every one of them,
+since a home that fails to build is skipped without a word. A native home has its path built in, so there is no general one to
+fall back to: `lib.nativeProjectHomeConfig` stays a function and adds the module itself.
 
 **Future Me Notes:** A session flake that still declares a cage's home extends `devbox-cage`, so it misses the module.
 What the project itself needs, such as extensions and editor settings, belongs in its session flake, not here.

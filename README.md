@@ -161,8 +161,8 @@ One project can differ from the rest. Add a file under `modules/`, for example `
 }
 ```
 
-It is added to the home every cage gets. The themes of bat, moor and delta are defaults, so a plain value replaces them; other
-settings may need `lib.mkForce`. A cage whose session flake declares a home does not get its module.
+That project gets the usual home plus this module. The themes of bat and delta are defaults, so a plain value replaces them. So
+is `MOOR`, but it holds all of moor's options: repeat the ones you keep. Other settings may need `lib.mkForce`. A cage whose session flake declares a home does not get its module.
 
 The long forms, and what to use the first time:
 
@@ -173,6 +173,7 @@ nix build '.#homeConfigurations.devbox-host.activationPackage' && ./result/activ
 # A cage's /home/dev — build on the node, activate INSIDE the cage.
 # Pass the STORE PATH, not ./result: a cage binds /nix/store but not this repo,
 # so a result symlink here is invisible in there.
+# A project with a module of its own: '.#homeConfigurations."devbox-cage@<project>".activationPackage'
 OUT=$(nix build --no-link --print-out-paths '.#homeConfigurations.devbox-cage.activationPackage')
 # Root it on the node: garbage collection runs there, and cannot see the cage's own roots. `cage-home-` moves last,
 # because a failed activation leaves the old home in use.

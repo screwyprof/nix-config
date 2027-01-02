@@ -14,7 +14,7 @@ in
   # each home is built and activated on its own.
   #
   # A module `devbox-cage@<project>` gives that project's cage a home of its own: `devbox-cage` plus the module.
-  # `devbox up` looks for that name first.
+  # `devbox up` looks for that name first. `devbox-native@<project>` does the same for a native project.
   flake.homeConfigurations =
     lib.genAttrs
       (
@@ -37,5 +37,8 @@ in
           ]
           ++ lib.optional (lib.hasPrefix "devbox-cage@" name) homeManager.devbox-cage;
         }
-      );
+      )
+    // lib.genAttrs (lib.filter (lib.hasPrefix "devbox-native@") (lib.attrNames homeManager)) (
+      name: config.flake.lib.nativeProjectHomeConfig { project = lib.removePrefix "devbox-native@" name; }
+    );
 }
